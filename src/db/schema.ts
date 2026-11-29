@@ -451,6 +451,10 @@ export const appSettings = pgTable("app_settings", {
   attendanceGoodPct: integer("attendance_good_pct").notNull().default(90),
   attendanceRiskPct: integer("attendance_risk_pct").notNull().default(75),
   attendanceCriticalPct: integer("attendance_critical_pct").notNull().default(60),
+    // Names & signatures printed on student report cards (Admin Settings).
+  academicMasterName: varchar("academic_master_name", { length: 160 }).notNull().default(""),
+  headSignatureData: text("head_signature_data").notNull().default(""),
+  academicSignatureData: text("academic_signature_data").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

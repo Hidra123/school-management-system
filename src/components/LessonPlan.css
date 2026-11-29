@@ -1,0 +1,248 @@
+/* Lesson Plan sheet: ONE page, A4 portrait, front only.
+   Class names match src/components/LessonPlan.tsx.
+   Note: globals.css hides everything when printing except elements inside
+   ".exam-print-area", so the sheet carries that class too (see LessonPlan.tsx). */
+
+/* ---------- Screen preview ---------- */
+.lesson-plan-preview-scroll {
+  overflow: auto;
+  padding-bottom: 8px;
+}
+
+.lesson-plan-preview-frame {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
+}
+
+.lesson-plan-preview-scaled {
+  width: 210mm;
+  transform-origin: top left;
+}
+
+/* ---------- The sheet (A4 width) ---------- */
+.lesson-plan-print {
+  --fs: 11pt;
+  --cell-padding-y: 1.2mm;
+  --block-gap: 3mm;
+  --process-row-padding-y: 1.2mm;
+  box-sizing: border-box;
+  width: 210mm;
+  background: #fff;
+  color: #000;
+  font-family: "Times New Roman", Times, serif;
+  font-size: var(--fs);
+  line-height: 1.25;
+}
+
+.lesson-plan-sheet {
+  box-sizing: border-box;
+  padding: 9mm 10mm 8mm;
+}
+
+.lesson-plan-print table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.lesson-plan-print th,
+.lesson-plan-print td {
+  border: 0.25mm solid #000;
+  padding: var(--cell-padding-y) 2mm;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.lesson-plan-print th {
+  background: #eef2f7;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* Header */
+.lesson-plan-print .lesson-plan-header {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+}
+
+.lesson-plan-header-logo,
+.lesson-plan-header-spacer {
+  flex: 0 0 22mm;
+  height: 22mm;
+}
+
+.lesson-plan-header-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lesson-plan-header-logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.lesson-plan-header-copy {
+  flex: 1;
+  text-align: center;
+}
+
+.lesson-plan-header-copy h1 {
+  margin: 0;
+  font-size: calc(var(--fs) * 1.55);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.lesson-plan-header-copy p {
+  margin: 0.5mm 0 0;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* Meta table (teacher, subject, class, date, time, period) */
+.lesson-plan-meta {
+  margin-top: var(--block-gap);
+}
+
+.lesson-plan-meta th {
+  width: 17%;
+}
+
+.lesson-plan-meta td {
+  width: 33%;
+}
+
+/* Blocks */
+.lesson-plan-block {
+  margin-top: var(--block-gap);
+}
+
+.lesson-plan-block-title {
+  margin: 0 0 1mm;
+  text-align: center;
+  font-size: var(--fs);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.lesson-plan-students th,
+.lesson-plan-students td {
+  text-align: center;
+}
+
+.lesson-plan-students tbody th {
+  text-align: left;
+  width: 28%;
+}
+
+.lesson-plan-details th {
+  width: 26%;
+}
+
+.lesson-plan-details ol {
+  margin: 0;
+  padding-left: 5mm;
+}
+
+.lesson-plan-process thead th {
+  text-align: center;
+}
+
+.lesson-plan-process th:nth-child(1) {
+  width: 17%;
+}
+
+.lesson-plan-process th:nth-child(2) {
+  width: 9%;
+}
+
+.lesson-plan-process th:nth-child(3),
+.lesson-plan-process th:nth-child(4) {
+  width: 37%;
+}
+
+.lesson-plan-process tbody th,
+.lesson-plan-process tbody td {
+  padding-top: var(--process-row-padding-y);
+  padding-bottom: var(--process-row-padding-y);
+  vertical-align: middle;
+}
+
+.lesson-plan-process tbody td:nth-child(2) {
+  text-align: center;
+}
+
+/* Remarks (always last) */
+.lesson-plan-remarks {
+  margin-top: var(--block-gap);
+}
+
+.lesson-plan-remarks-text {
+  font-weight: 400;
+}
+
+.lesson-plan-remark-lines span {
+  display: block;
+  height: 6.5mm;
+  border-bottom: 0.25mm solid #000;
+}
+
+/* ---------- Print: one A4 page ---------- */
+@media print {
+  html.lesson-plan-print-mode,
+  html.lesson-plan-print-mode body {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  [data-lp-print-hide] {
+    display: none !important;
+  }
+
+  [data-lp-print-path] {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+
+  .lesson-plan-preview-frame {
+    width: 210mm !important;
+    height: auto !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .lesson-plan-preview-scaled {
+    width: 210mm !important;
+    transform: none !important;
+  }
+
+  .lesson-plan-print {
+    box-shadow: none !important;
+    max-height: 296mm;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-after: avoid;
+    page-break-inside: avoid;
+  }
+}

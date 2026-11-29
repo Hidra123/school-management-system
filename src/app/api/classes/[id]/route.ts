@@ -2,6 +2,7 @@ import { count, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, students } from "@/db/schema";
 import { getSessionUser, requirePermission } from "@/lib/auth";
+import { resolveClassTeacherId } from "@/lib/classTeacher";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,12 @@ export async function PUT(req: Request, ctx: Ctx) {
   if (typeof body.section === "string") values.section = body.section.trim();
   if (body.capacity !== undefined && body.capacity !== null && body.capacity !== "")
     values.capacity = Math.max(1, Number(body.capacity) || 40);
+
+  if (body.classTeacherId !== undefined) {
+    const teacher = await resolveClassTeacherId(body.classTeacherId);
+    if (!teacher.ok) return Response.json({ error: teacher.error }, { status: 400 });
+    values.classTeacherId = teacher.id;
+  }
 
   if (Object.keys(values).length === 0)
     return Response.json({ error: "No changes were provided." }, { status: 400 });

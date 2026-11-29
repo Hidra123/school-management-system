@@ -18,10 +18,6 @@ export function fmtNum(n: number): string {
   return new Intl.NumberFormat("en-US").format(Math.round(n));
 }
 
-export function money(n: number): string {
-  return `TZS ${fmtNum(n)}`;
-}
-
 async function parseError(r: Response): Promise<string> {
   try {
     const body = (await r.json()) as { error?: string };

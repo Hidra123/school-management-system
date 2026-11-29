@@ -249,6 +249,26 @@ export const studentExamRemarks = pgTable(
   (t) => [uniqueIndex("student_exam_remarks_idx").on(t.studentId, t.examId)],
 );
 
+// Student behaviour (Class Teacher) printed on the report card. One row per (student, exam).
+// ratings = JSON map of criterion -> level. Only status "submitted" shows on the report.
+export const studentBehaviors = pgTable(
+  "student_behaviors",
+  {
+    id: serial("id").primaryKey(),
+    studentId: integer("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    examId: integer("exam_id")
+      .notNull()
+      .references(() => exams.id, { onDelete: "cascade" }),
+    ratings: text("ratings").notNull().default("{}"),
+    status: varchar("status", { length: 12 }).notNull().default("draft"),
+    submittedByName: varchar("submitted_by_name", { length: 120 }).notNull().default(""),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("student_behaviors_student_exam_idx").on(t.studentId, t.examId)],
+);
 export const grades = pgTable(
   "grades",
   {

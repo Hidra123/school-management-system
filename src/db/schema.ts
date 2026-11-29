@@ -77,6 +77,8 @@ export const classes = pgTable("classes", {
   name: varchar("name", { length: 60 }).notNull(),
   section: varchar("section", { length: 40 }).notNull().default(""),
   capacity: integer("capacity").notNull().default(40),
+    // The class teacher (homeroom) who fills student behaviour for this class.
+  classTeacherId: integer("class_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

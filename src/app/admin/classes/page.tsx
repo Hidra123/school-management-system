@@ -14,9 +14,10 @@ import {
 } from "@/components/ui";
 import { cls, delJSON, postJSON, putJSON, useFetch } from "@/lib/utils";
 
-type ClassRow = { id: number; name: string; section: string; capacity: number; studentCount: number };
+type ClassRow = { id: number; name: string; section: string; capacity: number; studentCount: number; classTeacherId: number | null; classTeacherName: string };
+type TeacherOption = { id: number; name: string };
 
-const emptyForm = { name: "", section: "", capacity: "40" };
+const emptyForm = { name: "", section: "", capacity: "40", classTeacherId: "" };
 
 const colors = [
   "from-indigo-500 to-violet-600",
@@ -38,6 +39,7 @@ export default function AdminManageClassesPage() {
 
   const { data, loading, error, refresh } = useFetch<ClassRow[]>("/api/classes");
   const list = data ?? [];
+  const teacherOptions = useFetch<TeacherOption[]>("/api/classes/teacher-options");
 
   function openAdd() {
     setEditing(null);
@@ -48,7 +50,7 @@ export default function AdminManageClassesPage() {
 
   function openEdit(c: ClassRow) {
     setEditing(c);
-    setForm({ name: c.name, section: c.section, capacity: String(c.capacity) });
+    setForm({ name: c.name, section: c.section, capacity: String(c.capacity), classTeacherId: c.classTeacherId ? String(c.classTeacherId) : "" });
     setFormError(null);
     setOpen(true);
   }
@@ -58,7 +60,7 @@ export default function AdminManageClassesPage() {
     setSaving(true);
     setFormError(null);
     try {
-      const body = { ...form, capacity: Number(form.capacity) || 40 };
+      const body = { ...form, capacity: Number(form.capacity) || 40, classTeacherId: form.classTeacherId ? Number(form.classTeacherId) : null };
       if (editing) await putJSON(`/api/classes/${editing.id}`, body);
       else await postJSON("/api/classes", body);
       setOpen(false);
@@ -114,6 +116,12 @@ export default function AdminManageClassesPage() {
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
                     <div className={cls("h-full rounded-full transition-all", full ? "bg-rose-500" : pct >= 80 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${pct}%` }} />
                   </div>
+                  <p className="mt-3 text-xs font-semibold text-slate-600">
+                    👩‍🏫 Class Teacher:{" "}
+                    <span className={c.classTeacherName ? "font-bold text-slate-900" : "font-bold text-amber-600"}>
+                      {c.classTeacherName || "Not assigned"}
+                    </span>
+                  </p>
                   <div className="mt-4 flex gap-2">
                     <button onClick={() => openEdit(c)} className="flex-1 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100">✏️ Edit</button>
                     <button onClick={() => remove(c)} className="rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-sm font-bold text-rose-600 transition hover:bg-rose-100">🗑️</button>
@@ -135,6 +143,19 @@ export default function AdminManageClassesPage() {
           </Field>
           <Field label="Capacity">
             <input type="number" min={1} className={inputCls} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} />
+          </Field>
+          <Field label="Class Teacher">
+            <select
+              className={inputCls}
+              value={form.classTeacherId}
+              onChange={(e) => setForm({ ...form, classTeacherId: e.target.value })}
+            >
+              <option value="">-- Not assigned --</option>
+              {(teacherOptions.data ?? []).map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-slate-400">Fills student behaviour for this class and appears on its report cards.</p>
           </Field>
           {formError && <p className="text-sm font-semibold text-rose-600">{formError}</p>}
           <div className="flex justify-end gap-2 pt-2">

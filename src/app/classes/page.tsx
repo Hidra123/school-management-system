@@ -22,9 +22,13 @@ type ClassRow = {
   capacity: number;
   studentCount: number;
   createdAt: string;
+  classTeacherId: number | null;
+  classTeacherName: string;
 };
 
-const emptyForm = { name: "", section: "", capacity: "40" };
+type TeacherOption = { id: number; name: string };
+
+const emptyForm = { name: "", section: "", capacity: "40", classTeacherId: "" };
 
 const colors = [
   "from-indigo-500 to-violet-600",
@@ -36,7 +40,7 @@ const colors = [
 ];
 
 export default function ClassesPage() {
-  const { user } = useAuth();
+  const { user, hasPerm } = useAuth();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ClassRow | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
@@ -45,6 +49,7 @@ export default function ClassesPage() {
 
   const { data, loading, error, refresh } = useFetch<ClassRow[]>("/api/classes");
   const list = data ?? [];
+  const teacherOptions = useFetch<TeacherOption[]>(hasPerm("classes.manage") ? "/api/classes/teacher-options" : null);
 
   function openAdd() {
     setEditing(null);
@@ -55,7 +60,7 @@ export default function ClassesPage() {
 
   function openEdit(c: ClassRow) {
     setEditing(c);
-    setForm({ name: c.name, section: c.section, capacity: String(c.capacity) });
+    setForm({ name: c.name, section: c.section, capacity: String(c.capacity), classTeacherId: c.classTeacherId ? String(c.classTeacherId) : "" });
     setFormError(null);
     setOpen(true);
   }
@@ -65,7 +70,7 @@ export default function ClassesPage() {
     setSaving(true);
     setFormError(null);
     try {
-      const body = { ...form, capacity: Number(form.capacity) || 40 };
+      const body = { ...form, capacity: Number(form.capacity) || 40, classTeacherId: form.classTeacherId ? Number(form.classTeacherId) : null };
       if (editing) await putJSON(`/api/classes/${editing.id}`, body);
       else await postJSON("/api/classes", body);
       setOpen(false);
@@ -149,6 +154,12 @@ export default function ClassesPage() {
                   <p className={cls("mt-2 text-xs font-semibold", full ? "text-rose-600" : "text-slate-500")}>
                     {full ? "Class is full!" : pct >= 80 ? "Almost full" : "Enough space available"}
                   </p>
+                  <p className="mt-3 text-xs font-semibold text-slate-600">
+                    👩‍🏫 Class Teacher:{" "}
+                    <span className={c.classTeacherName ? "font-bold text-slate-900" : "font-bold text-amber-600"}>
+                      {c.classTeacherName || "Not assigned"}
+                    </span>
+                  </p>
                   <div className="mt-4 flex gap-2">
                     <button
                       onClick={() => openEdit(c)}
@@ -201,6 +212,19 @@ export default function ClassesPage() {
               value={form.capacity}
               onChange={(e) => setForm({ ...form, capacity: e.target.value })}
             />
+          </Field>
+          <Field label="Class Teacher">
+            <select
+              className={inputCls}
+              value={form.classTeacherId}
+              onChange={(e) => setForm({ ...form, classTeacherId: e.target.value })}
+            >
+              <option value="">-- Not assigned --</option>
+              {(teacherOptions.data ?? []).map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-slate-400">Fills student behaviour for this class and appears on its report cards.</p>
           </Field>
           {formError && <p className="text-sm font-semibold text-rose-600">{formError}</p>}
           <div className="flex justify-end gap-2 pt-2">

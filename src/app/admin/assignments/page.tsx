@@ -43,7 +43,7 @@ const DEFAULT_PASSWORD = "shulehub2025";
 
 /** Permission presets for roles that are not in ROLE_PRESETS (non-teaching staff). */
 const EXTRA_PRESETS: Record<string, readonly string[]> = {
-  accountant: ["dashboard", "students.view", "classes.view", "fees.view", "fees.manage", "messages.view", "messages.send", "profile.edit"],
+  accountant: ["dashboard", "students.view", "classes.view", "messages.view", "messages.send", "profile.edit"],
   sports: ["dashboard", "students.view", "classes.view", "timetable.view", "tod.view", "tod.manage", "messages.view", "messages.send", "profile.edit"],
   lab: ["dashboard", "students.view", "classes.view", "subjects.view", "timetable.view", "lessonplan.view", "logbook.view", "logbook.manage", "messages.view", "messages.send", "profile.edit"],
   librarian: ["dashboard", "students.view", "classes.view", "timetable.view", "messages.view", "messages.send", "profile.edit"],

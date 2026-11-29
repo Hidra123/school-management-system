@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { attendance, classes, fees, grades, students, subjects, teachers } from "@/db/schema";
+import { attendance, classes, grades, students, subjects, teachers } from "@/db/schema";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 import { getTeacherScope } from "@/lib/teachers";
 
@@ -50,34 +50,6 @@ export async function GET() {
     classCount = c?.n ?? 0;
     subjectCount = s?.n ?? 0;
     teacherCount = t?.n ?? 0;
-  }
-
-  // ----- Fees: scoped to students in the teacher's assigned classes -----
-  let feeRows: (typeof fees.$inferSelect)[] = [];
-  if (!noAssignments) {
-    if (classIdFilter) {
-      const scopedStudents = await db.select({ id: students.id }).from(students).where(inArray(students.classId, classIdFilter));
-      const studentIds = scopedStudents.map((s) => s.id);
-      feeRows = studentIds.length > 0 ? await db.select().from(fees).where(inArray(fees.studentId, studentIds)) : [];
-    } else {
-      feeRows = await db.select().from(fees);
-    }
-  }
-  const expected = feeRows.reduce((a, f) => a + f.amount, 0);
-  const collected = feeRows.reduce((a, f) => a + f.paidAmount, 0);
-  const balance = expected - collected;
-
-  let paidCount = 0;
-  let partialCount = 0;
-  let unpaidCount = 0;
-  let overdueCount = 0;
-  for (const f of feeRows) {
-    const bal = f.amount - f.paidAmount;
-    const isOverdue = !!f.dueDate && f.dueDate < today && bal > 0;
-    if (isOverdue) overdueCount += 1;
-    if (bal <= 0) paidCount += 1;
-    else if (f.paidAmount > 0) partialCount += 1;
-    else unpaidCount += 1;
   }
 
   // ----- Attendance today: scoped to the teacher's assigned classes -----
@@ -136,16 +108,6 @@ export async function GET() {
       classes: classCount,
       subjects: subjectCount,
       grades: gradeCount,
-    },
-    fees: {
-      expected: Math.round(expected),
-      collected: Math.round(collected),
-      balance: Math.round(balance),
-      paidCount,
-      partialCount,
-      unpaidCount,
-      overdueCount,
-      totalRecords: feeRows.length,
     },
     attendance: { date: today, ...attCounts },
     recentStudents,

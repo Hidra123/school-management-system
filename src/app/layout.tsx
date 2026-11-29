@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     template: "%s | ShuleHub",
   },
   description:
-    "Complete school management system: students, teachers, classes, subjects, attendance, grades and fees.",
+    "Complete school management system: students, teachers, classes, subjects, attendance and grades.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

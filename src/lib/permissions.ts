@@ -31,6 +31,7 @@ export const ALL_PERMISSIONS = [
   { key: "exams.view", label: "View Examinations", group: "Examinations", icon: "📋" },
   { key: "exams.manage", label: "Manage Examinations", group: "Examinations", icon: "📋" },
   { key: "exams.results", label: "Publish Results", group: "Examinations", icon: "📋" },
+    { key: "behavior.manage", label: "Student Behaviour (Class Teacher)", group: "Examinations", icon: "🌟" },
 
   // Grades / Scores
   { key: "grades.view", label: "View Scores", group: "Scores", icon: "📝" },
@@ -110,6 +111,7 @@ export const ROLE_PRESETS = {
     label: "🏫 Class Teacher",
     description: "Manage own class",
     permissions: [
+      "behavior.manage",
       "dashboard", "students.view", "classes.view", "subjects.view",
       "attendance.view", "attendance.manage",
       "grades.view", "grades.submit", "grades.track", "grades.report",

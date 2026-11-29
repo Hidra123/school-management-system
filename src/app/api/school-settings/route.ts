@@ -8,6 +8,33 @@ import { readSchoolLogos, storeSchoolLogos } from "@/lib/schoolLogos";
 
 export const dynamic = "force-dynamic";
 
+type SettingsRow = typeof appSettings.$inferSelect;
+
+/** What the browser receives: school identity + names & signatures used on reports. */
+function toPayload(row: SettingsRow) {
+  const logos = readSchoolLogos(row.logoData);
+  return {
+    schoolName: row.schoolName,
+    councilName: row.councilName,
+    motto: row.motto,
+    headOfSchoolName: row.headOfSchoolName,
+    academicMasterName: row.academicMasterName,
+    headSignatureData: row.headSignatureData,
+    academicSignatureData: row.academicSignatureData,
+    logoData: logos.left,
+    logoLeftData: logos.left,
+    logoRightData: logos.right,
+  };
+}
+
+/** A signature must be empty (removed) or a small image data URL. */
+function cleanSignature(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  if (value === "") return "";
+  if (!value.startsWith("data:image/") || value.length > 700_000) return fallback;
+  return value;
+}
+
 /** School identity used by all printed reports. Anyone logged in may read it. */
 export async function GET() {
   const user = await getSessionUser();
@@ -16,22 +43,16 @@ export async function GET() {
 
   try {
     const row = await ensureAppSettings();
-    const logos = readSchoolLogos(row.logoData);
-    return Response.json({
-      schoolName: row.schoolName,
-      councilName: row.councilName,
-      motto: row.motto,
-      headOfSchoolName: row.headOfSchoolName,
-      logoData: logos.left,
-      logoLeftData: logos.left,
-      logoRightData: logos.right,
-    });
+    return Response.json(toPayload(row));
   } catch (e) {
     return dbErrorResponse(e, "load school settings");
   }
 }
 
-/** Admin Settings page saves the school identity here (name, council, motto, head, logo). */
+/**
+ * Admin Settings page saves here. Every field is optional: only the fields that are
+ * sent are changed (the identity card and the Names & Signatures card save separately).
+ */
 export async function PUT(req: Request) {
   const user = await getSessionUser();
   const err = requireAdmin(user);
@@ -66,22 +87,18 @@ export async function PUT(req: Request) {
         schoolName: typeof body.schoolName === "string" && body.schoolName.trim() ? body.schoolName.trim() : existing.schoolName,
         councilName: typeof body.councilName === "string" ? body.councilName.trim() : existing.councilName,
         motto: typeof body.motto === "string" ? body.motto.trim() : existing.motto,
-        headOfSchoolName: typeof body.headOfSchoolName === "string" ? body.headOfSchoolName.trim() : existing.headOfSchoolName,
+        headOfSchoolName:
+          typeof body.headOfSchoolName === "string" ? body.headOfSchoolName.trim().slice(0, 160) : existing.headOfSchoolName,
+        academicMasterName:
+          typeof body.academicMasterName === "string" ? body.academicMasterName.trim().slice(0, 160) : existing.academicMasterName,
+        headSignatureData: cleanSignature(body.headSignatureData, existing.headSignatureData),
+        academicSignatureData: cleanSignature(body.academicSignatureData, existing.academicSignatureData),
         logoData: logoDataToStore,
         updatedAt: new Date(),
       })
       .where(eq(appSettings.id, existing.id))
       .returning();
-    const updatedLogos = readSchoolLogos(updated.logoData);
-    return Response.json({
-      schoolName: updated.schoolName,
-      councilName: updated.councilName,
-      motto: updated.motto,
-      headOfSchoolName: updated.headOfSchoolName,
-      logoData: updatedLogos.left,
-      logoLeftData: updatedLogos.left,
-      logoRightData: updatedLogos.right,
-    });
+    return Response.json(toPayload(updated));
   } catch (e) {
     return dbErrorResponse(e, "save school settings");
   }

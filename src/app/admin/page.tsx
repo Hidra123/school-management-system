@@ -7,7 +7,6 @@ import { useFetch } from "@/lib/utils";
 
 type Stats = {
   counts: { students: number; teachers: number; classes: number; subjects: number; grades: number };
-  fees: { expected: number; collected: number; balance: number };
 };
 
 type Member = { id: number; role: string; active: boolean };

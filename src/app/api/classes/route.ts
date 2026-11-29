@@ -1,8 +1,9 @@
 import { asc, count, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { classes, students } from "@/db/schema";
+import { classes, students, teachers } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
 import { getSessionUser, requireAuth, requirePermission } from "@/lib/auth";
+import { resolveClassTeacherId } from "@/lib/classTeacher";
 import { getTeacherScope } from "@/lib/teachers";
 
 export const dynamic = "force-dynamic";
@@ -52,8 +53,20 @@ export async function GET(req: Request) {
       .from(students)
       .groupBy(students.classId);
     const map = new Map(counts.map((c) => [c.classId, c.n]));
+
+    // Class teacher (homeroom) names, shown in Manage Classes.
+    const teacherIds = [...new Set(all.map((c) => c.classTeacherId).filter((id): id is number => id !== null))];
+    const teacherRows = teacherIds.length
+      ? await db.select({ id: teachers.id, name: teachers.name }).from(teachers).where(inArray(teachers.id, teacherIds))
+      : [];
+    const teacherMap = new Map(teacherRows.map((t) => [t.id, t.name]));
+
     return Response.json(
-      all.map((c) => ({ ...c, studentCount: c.id !== null ? (map.get(c.id) ?? 0) : 0 })),
+      all.map((c) => ({
+        ...c,
+        studentCount: c.id !== null ? (map.get(c.id) ?? 0) : 0,
+        classTeacherName: c.classTeacherId !== null ? (teacherMap.get(c.classTeacherId) ?? "") : "",
+      })),
     );
   } catch (e) {
     return dbErrorResponse(e, "load classes");
@@ -69,12 +82,15 @@ export async function POST(req: Request) {
   if (!body || typeof body.name !== "string" || !body.name.trim()) {
     return Response.json({ error: "Class name is required." }, { status: 400 });
   }
+  const teacher = await resolveClassTeacherId(body.classTeacherId ?? null);
+  if (!teacher.ok) return Response.json({ error: teacher.error }, { status: 400 });
   const [row] = await db
     .insert(classes)
     .values({
       name: body.name.trim(),
       section: typeof body.section === "string" ? body.section.trim() : "",
       capacity: Math.max(1, Number(body.capacity) || 40),
+      classTeacherId: teacher.id,
     })
     .returning();
   return Response.json({ ...row, studentCount: 0 }, { status: 201 });

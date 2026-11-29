@@ -1,30 +1,71 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { PageHeader } from "@/components/ui";
+import { LessonPlan } from "@/components/LessonPlan";
+import { EmptyState, Loader, PageHeader } from "@/components/ui";
+
+type LessonPlanContext = {
+  teacherName: string;
+  schoolName: string;
+  districtName: string;
+  schoolLogo: string;
+  assignments: { cls: string; sub: string }[];
+  counts: Record<string, { regB: number; regG: number }>;
+};
 
 export default function LessonPlansPage() {
+  const [data, setData] = useState<LessonPlanContext | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/lesson-plan/context")
+      .then(async (r) => {
+        const body = await r.json().catch(() => null);
+        if (!r.ok) throw new Error(body?.error || "Imeshindwa kupakia taarifa.");
+        return body as LessonPlanContext;
+      })
+      .then((d) => {
+        if (active) setData(d);
+      })
+      .catch((e: unknown) => {
+        if (active) setError(e instanceof Error ? e.message : "Imeshindwa kupakia taarifa.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <AppShell permission="lessonplan.view">
       <div className="space-y-4">
-        <PageHeader icon="📖" title="Lesson Plans" subtitle="Schemes of work, lesson preparation and syllabus alignment" />
+        <PageHeader
+          icon="📖"
+          title="Lesson Plans"
+          subtitle="Prepare and print your lesson plan (A4, one page)"
+        />
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-          <div className="flex flex-col items-center justify-center py-10 text-center">
-            <div className="grid h-16 w-16 place-items-center rounded-2xl bg-amber-50 text-3xl text-amber-600 border border-amber-200 shadow-sm">
-              📖
-            </div>
-            <h2 className="mt-4 text-lg font-black text-slate-900">Lesson Plans &amp; Schemes of Work</h2>
-            <p className="mt-1.5 max-w-lg text-xs text-slate-500 leading-relaxed">
-              Moduli hii inatengenezwa kulingana na miongozo na mihtasari rasmi ya Taasisi ya Elimu Tanzania (TET / TIE).
-              Itazinduliwa mara baada ya kukusanya na kukamilisha taarifa zote za mtaala.
-            </p>
+        {loading && <Loader label="Inapakia..." />}
 
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-amber-500/10 px-4 py-1.5 text-xs font-black text-amber-700 border border-amber-500/20">
-              <span>⏳</span> Inasubiri Taarifa za TIE / Mtaala Mpya
-            </div>
-          </div>
-        </div>
+        {!loading && error && (
+          <EmptyState icon="⚠️" title="Hitilafu" message={error} />
+        )}
+
+        {!loading && !error && data && (
+          <LessonPlan
+            teacherName={data.teacherName}
+            assignments={data.assignments}
+            schoolName={data.schoolName}
+            districtName={data.districtName}
+            schoolLogo={data.schoolLogo}
+            registeredCounts={data.counts}
+          />
+        )}
       </div>
     </AppShell>
   );

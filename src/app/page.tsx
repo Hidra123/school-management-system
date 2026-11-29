@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { Avatar, Badge, EmptyState, Loader, StatCard } from "@/components/ui";
-import { cls, longDate, money, useFetch } from "@/lib/utils";
+import { cls, longDate, useFetch } from "@/lib/utils";
 
 type RecentStudent = {
   id: number;
@@ -19,16 +19,6 @@ type RecentStudent = {
 type Stats = {
   scope?: { scoped: boolean; classCount: number | null; subjectCount: number | null; noAssignments: boolean };
   counts: { students: number; teachers: number; classes: number; subjects: number; grades: number };
-  fees: {
-    expected: number;
-    collected: number;
-    balance: number;
-    paidCount: number;
-    partialCount: number;
-    unpaidCount: number;
-    overdueCount: number;
-    totalRecords: number;
-  };
   attendance: { date: string; present: number; absent: number; late: number; excused: number };
   recentStudents: RecentStudent[];
 };
@@ -47,12 +37,11 @@ export default function DashboardPage() {
     return <AppShell permission="dashboard"><EmptyState icon="⚠️" title="Failed to load data" message={error} /></AppShell>;
   if (!data) return <AppShell permission="dashboard"><EmptyState icon="📭" title="No data" message="Click Refresh to reload." /></AppShell>;
 
-  const { counts, fees, attendance, recentStudents } = data;
+  const { counts, attendance, recentStudents } = data;
   const scoped = data.scope?.scoped ?? false;
   const noAssignments = data.scope?.noAssignments ?? false;
   const recorded = attendance.present + attendance.absent + attendance.late + attendance.excused;
   const notRecorded = Math.max(0, counts.students - recorded);
-  const collectPct = fees.expected > 0 ? Math.round((fees.collected / fees.expected) * 100) : 0;
 
   return (
     <AppShell permission="dashboard">
@@ -70,7 +59,7 @@ export default function DashboardPage() {
             <p className="mt-2 max-w-xl text-sm text-indigo-100/90">
               {scoped
                 ? "Here is a summary of only the subjects and classes assigned to you by the admin."
-                : "Here is your school at a glance — students, teachers, attendance, grades and fees, all in one place."}
+                : "Here is your school at a glance — students, teachers, attendance and grades, all in one place."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -123,47 +112,7 @@ export default function DashboardPage() {
       </section>
 
       {/* Detail row */}
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        {/* Fees */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">💰 Fees Overview</h2>
-            <Link href="/fees" className="text-sm font-semibold text-indigo-600 hover:underline">
-              Open →
-            </Link>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-emerald-50 p-3">
-              <p className="text-xs font-semibold text-emerald-700">Collected</p>
-              <p className="mt-0.5 text-lg font-extrabold text-emerald-800">{money(fees.collected)}</p>
-            </div>
-            <div className="rounded-xl bg-rose-50 p-3">
-              <p className="text-xs font-semibold text-rose-700">Outstanding (Debt)</p>
-              <p className="mt-0.5 text-lg font-extrabold text-rose-800">{money(fees.balance)}</p>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-xs font-semibold text-slate-600">Expected</p>
-              <p className="mt-0.5 text-base font-bold text-slate-800">{money(fees.expected)}</p>
-            </div>
-            <div className="rounded-xl bg-red-50 p-3">
-              <p className="text-xs font-semibold text-red-700">Overdue</p>
-              <p className="mt-0.5 text-base font-bold text-red-800">{fees.overdueCount}</p>
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Collection progress</span>
-              <span>{collectPct}%</span>
-            </div>
-            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all"
-                style={{ width: `${collectPct}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Attendance */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
           <div className="flex items-center justify-between">

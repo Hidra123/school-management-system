@@ -266,7 +266,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
             { href: "/year-progression", label: "Year Progression", icon: "➔", group: "YEAR MANAGEMENT" },
             { href: "/attendance-tracking", label: "Attendance Tracking", icon: "🗓️", group: "MONITORING" },
             { href: "/subjects", label: "Manage Subjects", icon: "📚", group: "ACADEMIC" },
-            { href: "/exams", label: "Manage Examinations", icon: "📋", group: "ACADEMIC" },
+            { href: "/exams", label: "Examination Center", icon: "📋", group: "ACADEMIC" },
             { href: "/grades", label: "Submit Scores", icon: "📝", group: "ACADEMIC" },
             { href: "/grades/tracking", label: "Tracking Scores", icon: "📊", group: "ACADEMIC" },
             { href: "/timetable", label: "Manage Timetable", icon: "📅", group: "ACADEMIC" },

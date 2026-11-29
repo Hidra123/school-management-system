@@ -443,6 +443,14 @@ export const appSettings = pgTable("app_settings", {
   logoData: text("logo_data").notNull().default(""),
   allAccountsLocked: boolean("all_accounts_locked").notNull().default(false),
   lockMessage: varchar("lock_message", { length: 200 }).notNull().default(""),
+  // Phase 1b: values that used to be hardcoded in the code.
+  currentTerm: varchar("current_term", { length: 60 }).notNull().default("Term 1"),
+  defaultPassword: varchar("default_password", { length: 100 }).notNull().default("shulehub2025"),
+  // Attendance %: >= good = green, >= risk = on track, >= critical = warning, below critical = red.
+  // "At risk" means below attendanceRiskPct.
+  attendanceGoodPct: integer("attendance_good_pct").notNull().default(90),
+  attendanceRiskPct: integer("attendance_risk_pct").notNull().default(75),
+  attendanceCriticalPct: integer("attendance_critical_pct").notNull().default(60),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -38,10 +38,6 @@ export const ALL_PERMISSIONS = [
   { key: "grades.track", label: "Score Tracking", group: "Scores", icon: "📝" },
   { key: "grades.report", label: "Submission Report", group: "Scores", icon: "📝" },
 
-  // Fees
-  { key: "fees.view", label: "View Fees", group: "Fees", icon: "💰" },
-  { key: "fees.manage", label: "Manage Fees & Payments", group: "Fees", icon: "💰" },
-
   // Timetable
   { key: "timetable.view", label: "View Timetable", group: "Timetable", icon: "📅" },
   { key: "timetable.manage", label: "Manage Timetable", group: "Timetable", icon: "📅" },
@@ -106,7 +102,6 @@ export const ROLE_PRESETS = {
       "logbook.view", "logbook.manage",
       "tod.view", "tod.manage",
       "assignments.view", "assignments.manage",
-      "fees.view",
       "messages.view", "messages.send",
       "profile.edit",
     ],
@@ -201,7 +196,6 @@ export const MEMBER_SIDEBAR = [
   { href: "/logbook", label: "Subject Log Book", icon: "📓", perm: "logbook.view", group: "ACADEMIC" },
   { href: "/tod", label: "Teacher On Duty", icon: "🔰", perm: "tod.view", group: "REPORTS" },
   { href: "/grades/report", label: "Submission Report", icon: "📈", perm: "grades.report", group: "REPORTS" },
-  { href: "/fees", label: "Fees", icon: "💰", perm: "fees.view", group: "FINANCE" },
   { href: "/messages", label: "Messages", icon: "💬", perm: "messages.view", group: "COMMUNICATION" },
   { href: "/profile", label: "Change Password", icon: "🔑", perm: "profile.edit", group: "ACCOUNT" },
 ] as const;

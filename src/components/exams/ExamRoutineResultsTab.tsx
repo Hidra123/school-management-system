@@ -19,7 +19,10 @@ function toLocalInputValue(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export default function ExamRoutineResultsTab() {
+export type ExamSection = "deadline" | "publish" | "reports";
+
+/** One section of the Examination Center: Score Deadline, Publish Results or Report Cards. */
+export default function ExamRoutineResultsTab({ section }: { section: ExamSection }) {
   const classesFetch = useFetch<ClassRow[]>("/api/classes");
   const examsFetch = useFetch<ExamRow[]>("/api/exams");
   const schoolIdentityFetch = useFetch<SchoolIdentity>("/api/school-settings");
@@ -54,6 +57,7 @@ export default function ExamRoutineResultsTab() {
   const opensAtDate = settingsFetch.data?.submissionOpensAt ? new Date(settingsFetch.data.submissionOpensAt) : null;
   const isClosed = closesAtDate ? now > closesAtDate.getTime() : false;
   const isNotOpenYet = opensAtDate ? now < opensAtDate.getTime() : false;
+  const closedDaysAgo = closesAtDate ? Math.max(0, Math.floor((now - closesAtDate.getTime()) / 86_400_000)) : 0;
 
   // ---- Publish results ----
   const [resultsClassId, setResultsClassId] = useState("");
@@ -92,11 +96,12 @@ export default function ExamRoutineResultsTab() {
 
   return (
     <div className="space-y-6">
-      {schoolIdentityFetch.error && <p className="no-print rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">School identity could not be loaded for reports: {schoolIdentityFetch.error}</p>}
+      {section !== "deadline" && schoolIdentityFetch.error && <p className="no-print rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">School identity could not be loaded for reports: {schoolIdentityFetch.error}</p>}
       {/* Deadline settings */}
+      {section === "deadline" && (
       <div className="no-print overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm print:border-0 print:bg-transparent print:shadow-none">
-        <div className="no-print border-b border-blue-200 bg-blue-50 px-5 py-3">
-          <p className="text-sm font-bold text-blue-900">⏰ Score Submission Deadline Settings</p>
+        <div className="no-print bg-gradient-to-r from-slate-900 to-indigo-950 px-5 py-3">
+          <p className="text-sm font-bold text-white">⏰ Score Submission Deadline</p>
         </div>
         <div className="p-5 print:p-0">
           {isClosed && (
@@ -105,7 +110,7 @@ export default function ExamRoutineResultsTab() {
                 <p className="text-sm font-bold text-rose-800">⏳ Submission is CLOSED</p>
                 <p className="text-xs text-rose-600">Closed on {closesAtDate?.toLocaleString()}</p>
               </div>
-              <span className="rounded-full bg-rose-200 px-3 py-1 text-xs font-bold text-rose-800">Closed</span>
+              <span className="rounded-full bg-rose-200 px-3 py-1 text-xs font-bold text-rose-800">{closedDaysAgo === 0 ? "Closed today" : `Closed ${closedDaysAgo}d ago`}</span>
             </div>
           )}
           {isNotOpenYet && !isClosed && (
@@ -119,7 +124,7 @@ export default function ExamRoutineResultsTab() {
               <p className="text-sm font-bold text-emerald-800">✅ Submission is OPEN</p>
             </div>
           )}
-          <div className="no-print grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="no-print grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
             <div>
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Submission Opens (Start)</label>
               <input type="datetime-local" className={inputCls} value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
@@ -128,17 +133,18 @@ export default function ExamRoutineResultsTab() {
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Submission Closes (End)</label>
               <input type="datetime-local" className={inputCls} value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />
             </div>
-          </div>
-          <div className="mt-3 flex justify-end">
             <ActionButton onClick={saveDeadline} loading={savingDeadline} done={deadlineSaved} doneText="Saved!">⏰ Save Deadline</ActionButton>
           </div>
         </div>
       </div>
 
+      )}
+
       {/* Publish results */}
+      {section === "publish" && (
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm print:border-0 print:bg-transparent print:shadow-none">
-        <div className="no-print border-b border-blue-200 bg-blue-50 px-5 py-3">
-          <p className="text-sm font-bold text-blue-900">📊 Publish Exam Results</p>
+        <div className="no-print bg-gradient-to-r from-slate-900 to-indigo-950 px-5 py-3">
+          <p className="text-sm font-bold text-white">📊 Publish Exam Results</p>
         </div>
         <div className="no-print flex flex-wrap items-end gap-3 p-5">
           <div>
@@ -174,10 +180,13 @@ export default function ExamRoutineResultsTab() {
         )}
       </div>
 
+      )}
+
       {/* Individual Report Cards */}
+      {section === "reports" && (
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm print:border-0 print:bg-transparent print:shadow-none">
-        <div className="no-print border-b border-blue-200 bg-blue-50 px-5 py-3">
-          <p className="text-sm font-bold text-blue-900">🪪 Individual Student Report Cards</p>
+        <div className="no-print bg-gradient-to-r from-slate-900 to-indigo-950 px-5 py-3">
+          <p className="text-sm font-bold text-white">🪪 Individual Student Report Cards</p>
         </div>
         <div className="p-5 print:p-0">
           <div className="no-print grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -250,6 +259,7 @@ export default function ExamRoutineResultsTab() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

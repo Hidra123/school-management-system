@@ -10,27 +10,50 @@ type SettingsData = {
   councilName: string;
   motto: string;
   headOfSchoolName: string;
+  academicMasterName: string;
+  headSignatureData: string;
+  academicSignatureData: string;
   logoLeftData: string;
   logoRightData: string;
 };
 
+type ImageField = "logoLeftData" | "logoRightData" | "headSignatureData" | "academicSignatureData";
+
+const EMPTY: SettingsData = {
+  schoolName: "",
+  councilName: "",
+  motto: "",
+  headOfSchoolName: "",
+  academicMasterName: "",
+  headSignatureData: "",
+  academicSignatureData: "",
+  logoLeftData: "",
+  logoRightData: "",
+};
+
 export default function AdminSettingsPage() {
   const fetcher = useFetch<SettingsData>("/api/school-settings");
-  const [form, setForm] = useState<SettingsData>({ schoolName: "", councilName: "", motto: "", headOfSchoolName: "", logoLeftData: "", logoRightData: "" });
+  const [form, setForm] = useState<SettingsData>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [savingNames, setSavingNames] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [namesMsg, setNamesMsg] = useState<string | null>(null);
   const leftFileRef = useRef<HTMLInputElement>(null);
   const rightFileRef = useRef<HTMLInputElement>(null);
+  const headSignRef = useRef<HTMLInputElement>(null);
+  const academicSignRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (fetcher.data) setForm(fetcher.data);
+    if (fetcher.data) setForm({ ...EMPTY, ...fetcher.data });
   }, [fetcher.data]);
 
-  function resizeLogo(file: File, side: "logoLeftData" | "logoRightData") {
+  /** Resize an uploaded image in the browser, then keep it in the form until Save. */
+  function resizeImage(file: File, field: ImageField, maxW: number) {
+    const isSignature = field === "headSignatureData" || field === "academicSignatureData";
+    const report = (text: string) => (isSignature ? setNamesMsg(text) : setMsg(text));
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
-      const maxW = 240;
       const scale = Math.min(1, maxW / img.width);
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.width * scale);
@@ -38,18 +61,18 @@ export default function AdminSettingsPage() {
       const ctx = canvas.getContext("2d");
       if (!ctx) {
         URL.revokeObjectURL(url);
-        setMsg("Could not process this image. Please try another file.");
+        report("Could not process this image. Please try another file.");
         return;
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const data = canvas.toDataURL("image/png");
-      setForm((f) => ({ ...f, [side]: data }));
-      setMsg("✅ Logo loaded — click Save Settings to keep it.");
+      setForm((f) => ({ ...f, [field]: data }));
+      report(isSignature ? "✅ Signature loaded — click Save Names & Signatures to keep it." : "✅ Logo loaded — click Save Settings to keep it.");
       URL.revokeObjectURL(url);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      setMsg("Could not load this image. Please try another file.");
+      report("Could not load this image. Please try another file.");
     };
     img.src = url;
   }
@@ -58,13 +81,38 @@ export default function AdminSettingsPage() {
     setSaving(true);
     setMsg(null);
     try {
-      await putJSON("/api/school-settings", form);
+      await putJSON("/api/school-settings", {
+        schoolName: form.schoolName,
+        councilName: form.councilName,
+        motto: form.motto,
+        logoLeftData: form.logoLeftData,
+        logoRightData: form.logoRightData,
+      });
       setMsg("✅ Settings saved — printed reports now use these values.");
       fetcher.refresh();
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Failed to save.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveNames() {
+    setSavingNames(true);
+    setNamesMsg(null);
+    try {
+      await putJSON("/api/school-settings", {
+        headOfSchoolName: form.headOfSchoolName,
+        academicMasterName: form.academicMasterName,
+        headSignatureData: form.headSignatureData,
+        academicSignatureData: form.academicSignatureData,
+      });
+      setNamesMsg("✅ Names & signatures saved — report cards now use them.");
+      fetcher.refresh();
+    } catch (err) {
+      setNamesMsg(err instanceof Error ? err.message : "Failed to save.");
+    } finally {
+      setSavingNames(false);
     }
   }
 
@@ -114,15 +162,9 @@ export default function AdminSettingsPage() {
                   className={inputCls}
                 />
               </Field>
-              <Field label="Head of School Name (signs reports)">
-                <input
-                  value={form.headOfSchoolName}
-                  onChange={(e) => setForm({ ...form, headOfSchoolName: e.target.value })}
-                  placeholder="e.g. Saidi Rashid Mpambika"
-                  className={inputCls}
-                />
-                <p className="mt-1 text-[11px] text-slate-400">Initials are generated automatically for the signature.</p>
-              </Field>
+              <p className="text-[11px] text-slate-400">
+                The Head of School and Academic Master names are set in the <b>Names &amp; Signatures</b> card below.
+              </p>
             </div>
           </section>
 
@@ -153,7 +195,7 @@ export default function AdminSettingsPage() {
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
-                        if (file) resizeLogo(file, side);
+                        if (file) resizeImage(file, side, 240);
                         e.currentTarget.value = "";
                       }}
                     />
@@ -181,6 +223,83 @@ export default function AdminSettingsPage() {
               <p className="text-xs text-slate-500">
                 Both logos appear on examination reports. The left logo is also used by the Teacher&apos;s Duty Report.
                 Images are resized automatically for print.
+              </p>
+            </div>
+          </section>
+
+          {/* Names & Signatures */}
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+            <div className="bg-slate-900 px-5 py-3">
+              <p className="text-sm font-bold text-white">✍️ Names &amp; Signatures</p>
+            </div>
+            <div className="space-y-4 p-5">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {([
+                  {
+                    title: "👤 Head of School",
+                    nameKey: "headOfSchoolName",
+                    placeholder: "Head of School full name",
+                    signKey: "headSignatureData",
+                    ref: headSignRef,
+                  },
+                  {
+                    title: "🎓 Academic Master",
+                    nameKey: "academicMasterName",
+                    placeholder: "Academic Master full name",
+                    signKey: "academicSignatureData",
+                    ref: academicSignRef,
+                  },
+                ] as const).map(({ title, nameKey, placeholder, signKey, ref }) => (
+                  <div key={signKey} className="space-y-3 rounded-xl border border-slate-200 p-4">
+                    <p className="text-sm font-bold text-slate-800">{title}</p>
+                    <Field label="Full Name">
+                      <input
+                        value={form[nameKey]}
+                        onChange={(e) => setForm({ ...form, [nameKey]: e.target.value })}
+                        placeholder={placeholder}
+                        className={inputCls}
+                      />
+                    </Field>
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Upload Signature</p>
+                    <div className="flex h-32 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-3">
+                      {form[signKey] ? (
+                        <img src={form[signKey]} alt={`${title} signature`} className="max-h-28 max-w-full object-contain" />
+                      ) : (
+                        <p className="text-sm italic text-slate-400">No image uploaded</p>
+                      )}
+                    </div>
+                    <input
+                      ref={ref}
+                      type="file"
+                      accept="image/*"
+                      className={inputCls}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) resizeImage(file, signKey, 400);
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                    {form[signKey] && (
+                      <button
+                        type="button"
+                        onClick={() => setForm((current) => ({ ...current, [signKey]: "" }))}
+                        className="rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                      >
+                        🗑️ Remove
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button onClick={saveNames} disabled={savingNames} className={btnPrimary}>
+                  {savingNames ? "Saving..." : "💾 Save Names & Signatures"}
+                </button>
+                {namesMsg && <p className="text-sm font-semibold text-emerald-700">{namesMsg}</p>}
+              </div>
+              <p className="text-xs text-slate-500">
+                Names and signatures appear at the bottom of every student report card. Use a signature on a white or transparent
+                background; it is resized automatically.
               </p>
             </div>
           </section>

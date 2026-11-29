@@ -4,6 +4,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   serial,
@@ -543,3 +544,56 @@ export type StudentSubjectMapRow = typeof studentSubjectMap.$inferSelect;
 export type AcademicYearRow = typeof academicYears.$inferSelect;
 export type AlumniRow = typeof alumni.$inferSelect;
 export type TodReportRow = typeof todReports.$inferSelect;
+
+// ---------- Tables that already exist in Neon (added to schema.ts in Phase 1a) ----------
+// These were created by hand in Neon, so they were missing from this file.
+// They are declared here ONLY so `drizzle-kit push` never proposes to drop them.
+// Foreign keys and extra indexes in Neon are intentionally not declared (not verified).
+
+// Security audit trail (read by /api/admin/audit via raw SQL).
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  actorUserId: integer("actor_user_id"),
+  action: varchar("action").notNull(),
+  targetUserId: integer("target_user_id"),
+  details: jsonb("details"),
+  ipAddress: varchar("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Active login sessions (read by /api/admin/sessions via raw SQL).
+export const userSessions = pgTable("user_sessions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  tokenHash: varchar("token_hash").notNull(),
+  ipAddress: varchar("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+// Messages module (page is still a placeholder; tables are empty and unused by code).
+export const messages = pgTable("messages", {
+  id: serial("id").primaryKey(),
+  senderId: integer("sender_id").notNull(),
+  subject: varchar("subject").notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const messageRecipients = pgTable("message_recipients", {
+  id: serial("id").primaryKey(),
+  messageId: integer("message_id").notNull(),
+  recipientId: integer("recipient_id").notNull(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type AuditLogRow = typeof auditLogs.$inferSelect;
+export type UserSessionRow = typeof userSessions.$inferSelect;
+export type MessageRow = typeof messages.$inferSelect;
+export type MessageRecipientRow = typeof messageRecipients.$inferSelect;

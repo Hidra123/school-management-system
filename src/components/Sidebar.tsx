@@ -53,7 +53,6 @@ const GROUP_CONFIG: Record<
   REPORTS: { icon: "📊", defaultOpen: false, accentBg: "from-teal-500/20 to-emerald-500/10", dotColor: "bg-teal-400" },
   FINANCE: { icon: "💰", defaultOpen: false, accentBg: "from-emerald-500/20 to-green-500/10", dotColor: "bg-emerald-400" },
   PARENTS: { icon: "👪", defaultOpen: false, accentBg: "from-rose-500/20 to-red-500/10", dotColor: "bg-rose-400" },
-  "USER CONTROL": { icon: "🛡️", defaultOpen: false, accentBg: "from-rose-500/20 to-pink-500/10", dotColor: "bg-rose-400" },
   COMMUNICATION: { icon: "💬", defaultOpen: false, accentBg: "from-cyan-500/20 to-blue-500/10", dotColor: "bg-cyan-400" },
   ADMINISTRATION: { icon: "⚙️", defaultOpen: false, accentBg: "from-slate-500/20 to-zinc-500/10", dotColor: "bg-slate-400" },
   ACCOUNT: { icon: "🔑", defaultOpen: false, accentBg: "from-amber-500/20 to-yellow-500/10", dotColor: "bg-amber-400" },
@@ -232,10 +231,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
         },
       ]
     : isAdmin
-      ? ADMIN_SIDEBAR.map((l) => ({
-          ...l,
-          badge: "badge" in l ? l.badge : undefined,
-        }))
+      ? ADMIN_SIDEBAR.map((l) => ({ ...l }))
       : (() => {
           if (!isAcademicMaster) {
             // Regular Teacher & Class Teacher: show their allowed permissions

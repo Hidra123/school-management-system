@@ -1,6 +1,7 @@
 import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, studentSubjectMap, students, subjects } from "@/db/schema";
+import { nextAdmissionNumbers } from "@/lib/admissionNo";
 import { dbErrorResponse } from "@/lib/apiError";
 import { createApproval } from "@/lib/approvals";
 import { getSessionUser, requirePermission } from "@/lib/auth";
@@ -137,10 +138,15 @@ export async function POST(req: Request) {
   if (!body || typeof body.name !== "string" || !body.name.trim()) {
     return Response.json({ error: "Student name is required." }, { status: 400 });
   }
-  const admissionNo =
-    typeof body.admissionNo === "string" && body.admissionNo.trim()
-      ? body.admissionNo.trim()
-      : `ADM-${Date.now().toString().slice(-6)}`;
+  let admissionNo = typeof body.admissionNo === "string" && body.admissionNo.trim() ? body.admissionNo.trim() : "";
+  if (!admissionNo) {
+    // Next number from Admission No Setting (e.g. S6790-0001); the old style is only a safety fallback.
+    try {
+      admissionNo = (await nextAdmissionNumbers(1))[0];
+    } catch {
+      admissionNo = `ADM-${Date.now().toString().slice(-6)}`;
+    }
+  }
 
   const classId =
     body.classId === "" || body.classId === null || body.classId === undefined

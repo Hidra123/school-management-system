@@ -1,5 +1,6 @@
 import { db } from "@/db";
 import { classes, students } from "@/db/schema";
+import { nextAdmissionNumbers } from "@/lib/admissionNo";
 import { dbErrorResponse } from "@/lib/apiError";
 import { approvals } from "@/db/schema";
 import { getSessionUser, requirePermission } from "@/lib/auth";
@@ -91,6 +92,14 @@ export async function POST(req: Request) {
     );
     const usedInBatch = new Set<string>();
 
+    // Admission numbers for rows where the Adm No. is blank, from the Admission No Setting.
+    let numberPool: string[] = [];
+    try {
+      numberPool = await nextAdmissionNumbers(rows.length);
+    } catch {
+      numberPool = [];
+    }
+
     const results: RowResult[] = [];
     const toInsert: (typeof students.$inferInsert)[] = [];
 
@@ -142,10 +151,10 @@ export async function POST(req: Request) {
           return;
         }
       } else {
-        // Auto-generate an admission number unique within this class.
+        // Auto-generate the next number from the Admission No Setting (timestamp style only if it ran out).
         let candidate = "";
         do {
-          candidate = `ADM-${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
+          candidate = numberPool.shift() ?? `ADM-${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
         } while (existingAdmissionNos.has(existingKey(matchedClass.id, candidate)) || usedInBatch.has(existingKey(matchedClass.id, candidate)));
         admissionNo = candidate;
       }

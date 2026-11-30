@@ -194,6 +194,7 @@ export const MEMBER_SIDEBAR = [
   { href: "/grades/tracking", label: "Score Tracking", icon: "📊", perm: "grades.track", group: "ACADEMIC" },
   { href: "/timetable", label: "Timetable", icon: "📅", perm: "timetable.view", group: "ACADEMIC" },
   { href: "/assignments", label: "Assignments", icon: "📄", perm: "assignments.view", group: "MY CLASS" },
+  { href: "/behavior", label: "Student Behaviour", icon: "🌟", perm: "behavior.manage", group: "MY CLASS" },
   { href: "/lesson-plans", label: "Lesson Plans", icon: "📖", perm: "lessonplan.view", group: "ACADEMIC" },
   { href: "/logbook", label: "Subject Log Book", icon: "📓", perm: "logbook.view", group: "ACADEMIC" },
   { href: "/tod", label: "Teacher On Duty", icon: "🔰", perm: "tod.view", group: "REPORTS" },

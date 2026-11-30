@@ -168,10 +168,6 @@ export const ADMIN_SIDEBAR = [
   { href: "/admin/assignments", label: "Assignments", icon: "🎯", group: "ASSIGNMENTS" },
   // PARENTS
   { href: "/admin/parents", label: "Manage Parents", icon: "👪", group: "PARENTS" },
-  // USER CONTROL
-  { href: "/admin/activity", label: "Activity Control", icon: "🔔", group: "USER CONTROL", badge: "NEW" },
-  { href: "/admin/sessions", label: "Live Sessions", icon: "👥", group: "USER CONTROL" },
-  { href: "/admin/audit", label: "Audit Trail", icon: "📋", group: "USER CONTROL" },
   // ADMINISTRATION
   { href: "/admin/settings", label: "System Settings", icon: "⚙️", group: "ADMINISTRATION" },
   { href: "/admin/profile", label: "Admin Profile", icon: "👤", group: "ADMINISTRATION" },

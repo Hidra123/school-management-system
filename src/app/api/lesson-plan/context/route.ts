@@ -22,10 +22,14 @@ export async function GET() {
   try {
     const settings = await ensureAppSettings();
     let schoolLogo = "";
+    let schoolLogoRight = "";
     try {
-      schoolLogo = readSchoolLogos(settings.logoData).left;
+      const logos = readSchoolLogos(settings.logoData);
+      schoolLogo = logos.left;
+      schoolLogoRight = logos.right;
     } catch {
       schoolLogo = "";
+      schoolLogoRight = "";
     }
 
     const base = {
@@ -33,6 +37,7 @@ export async function GET() {
       schoolName: settings.schoolName,
       districtName: settings.councilName,
       schoolLogo,
+      schoolLogoRight,
     };
 
     const teacher = await getTeacherByUserId(user!.id);

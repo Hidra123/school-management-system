@@ -30,6 +30,8 @@ interface LessonPlanProps {
   schoolName: string;
   districtName: string;
   schoolLogo: string;
+  /** Right-hand logo (optional). Empty/missing keeps an empty spacer. */
+  schoolLogoRight?: string;
   /** Registered students per class name (from the database). */
   registeredCounts: Record<string, { regB: number; regG: number }>;
 }
@@ -189,6 +191,7 @@ export function LessonPlan({
   schoolName,
   districtName,
   schoolLogo,
+  schoolLogoRight,
   registeredCounts,
 }: LessonPlanProps) {
   const registeredStudents: Record<string, RegisteredCounts> = registeredCounts;
@@ -760,7 +763,13 @@ export function LessonPlan({
                 <p className="lesson-plan-council">{districtName}</p>
                 <p className="lesson-plan-school-name">{schoolName}</p>
               </div>
-              <div className="lesson-plan-header-spacer" aria-hidden="true" />
+              {schoolLogoRight ? (
+                <div className="lesson-plan-header-logo">
+                  <img src={schoolLogoRight} alt="School logo (right)" />
+                </div>
+              ) : (
+                <div className="lesson-plan-header-spacer" aria-hidden="true" />
+              )}
             </div>
 
             <table className="lesson-plan-meta">

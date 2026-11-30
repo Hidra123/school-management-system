@@ -14,6 +14,8 @@ import {
   inputCls,
 } from "@/components/ui";
 import AppShell from "@/components/AppShell";
+import AdmissionNoSettingModal from "@/components/AdmissionNoSettingModal";
+import { useAuth } from "@/components/AuthProvider";
 import ImportStudentsModal from "@/components/ImportStudentsModal";
 import { cls, delJSON, postJSON, putJSON, shortDate, todayStr, useFetch } from "@/lib/utils";
 
@@ -51,6 +53,8 @@ export default function StudentsPage() {
   const [classFilter, setClassFilter] = useState("");
   const [open, setOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [settingOpen, setSettingOpen] = useState(false);
+  const { hasPerm } = useAuth();
   const [editing, setEditing] = useState<Student | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [saving, setSaving] = useState(false);
@@ -140,6 +144,11 @@ export default function StudentsPage() {
         title="Students"
         subtitle={`${filtered.length} student${filtered.length === 1 ? "" : "s"}`}
       >
+        {hasPerm("students.create") && (
+          <button onClick={() => setSettingOpen(true)} className={btnGhost}>
+            ⚙️ Admission No Setting
+          </button>
+        )}
         <button onClick={() => setImportOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-100">
           📤 Import from Excel
         </button>
@@ -254,7 +263,7 @@ export default function StudentsPage() {
               className={inputCls}
               value={form.admissionNo}
               onChange={(e) => setForm({ ...form, admissionNo: e.target.value })}
-              placeholder="ADM-001 (leave blank to auto-generate)"
+              placeholder="Leave blank to auto-generate"
             />
           </Field>
           <Field label="Full Name" required>
@@ -342,6 +351,8 @@ export default function StudentsPage() {
           </div>
         </form>
       </Modal>
+
+      <AdmissionNoSettingModal open={settingOpen} onClose={() => setSettingOpen(false)} />
 
       <ImportStudentsModal
         open={importOpen}

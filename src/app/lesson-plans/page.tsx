@@ -10,6 +10,7 @@ type LessonPlanContext = {
   schoolName: string;
   districtName: string;
   schoolLogo: string;
+  schoolLogoRight?: string;
   assignments: { cls: string; sub: string }[];
   counts: Record<string, { regB: number; regG: number }>;
 };
@@ -63,6 +64,7 @@ export default function LessonPlansPage() {
             schoolName={data.schoolName}
             districtName={data.districtName}
             schoolLogo={data.schoolLogo}
+            schoolLogoRight={data.schoolLogoRight}
             registeredCounts={data.counts}
           />
         )}

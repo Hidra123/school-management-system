@@ -50,7 +50,7 @@ type TeacherCheck = { teacherId: number } | { response: Response };
 /** The logged-in user must have a teacher profile. */
 export async function requireTeacher(user: SessionUser): Promise<TeacherCheck> {
   const teacher = await getTeacherByUserId(user.id);
-  if (!teacher) return { response: fail("Huna wasifu wa mwalimu kwenye mfumo.", 403) };
+  if (!teacher) return { response: fail("You do not have a teacher profile in the system.", 403) };
   return { teacherId: teacher.id };
 }
 
@@ -74,7 +74,7 @@ export async function requireOwnPair(
       ),
     )
     .limit(1);
-  if (!pair) return { response: fail("Somo na darasa hili hujapangiwa.", 403) };
+  if (!pair) return { response: fail("You are not assigned to this subject and class.", 403) };
   return check;
 }
 
@@ -164,25 +164,25 @@ export function parseEntryFields(
 
   if (has("topic") || !partial) {
     const topic = typeof body.topic === "string" ? body.topic.trim() : "";
-    if (!topic) return { error: "Topic inahitajika." };
-    if (topic.length > LOGBOOK_TOPIC_MAX) return { error: "Topic ni ndefu sana." };
+    if (!topic) return { error: "Topic is required." };
+    if (topic.length > LOGBOOK_TOPIC_MAX) return { error: "Topic is too long." };
     fields.topic = topic;
   }
 
   if (has("subTopic") || !partial) {
     const subTopic = typeof body.subTopic === "string" ? body.subTopic.trim() : "";
-    if (subTopic.length > LOGBOOK_SUBTOPIC_MAX) return { error: "Sub-topic ni ndefu sana." };
+    if (subTopic.length > LOGBOOK_SUBTOPIC_MAX) return { error: "Sub-topic is too long." };
     fields.subTopic = subTopic;
   }
 
   if (has("concept") || !partial) {
     const concept = typeof body.concept === "string" ? body.concept.trim() : "";
-    if (concept.length > LOGBOOK_CONCEPT_MAX) return { error: "Concept ni ndefu sana." };
+    if (concept.length > LOGBOOK_CONCEPT_MAX) return { error: "Concept is too long." };
     fields.concept = concept;
   }
 
   if (has("dateFrom") || !partial) {
-    if (!isValidDateString(body.dateFrom)) return { error: "Tarehe ya FROM si sahihi." };
+    if (!isValidDateString(body.dateFrom)) return { error: "The FROM date is not valid." };
     fields.dateFrom = body.dateFrom;
   }
 
@@ -193,7 +193,7 @@ export function parseEntryFields(
     } else if (isValidDateString(raw)) {
       fields.dateTo = raw;
     } else {
-      return { error: "Tarehe ya TO si sahihi." };
+      return { error: "The TO date is not valid." };
     }
   }
 

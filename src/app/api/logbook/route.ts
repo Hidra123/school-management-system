@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const subjectId = positiveInt(url.searchParams.get("subjectId"));
     const classId = positiveInt(url.searchParams.get("classId"));
-    if (!subjectId || !classId) return fail("Chagua somo na darasa.");
+    if (!subjectId || !classId) return fail("Select a subject and class.");
 
     const own = await requireOwnPair(user!, subjectId, classId);
     if ("response" in own) return own.response;
@@ -68,22 +68,22 @@ export async function PUT(req: Request) {
 
   try {
     const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!body) return fail("Taarifa si sahihi.");
+    if (!body) return fail("Invalid request.");
 
     const subjectId = positiveInt(body.subjectId);
     const classId = positiveInt(body.classId);
-    if (!subjectId || !classId) return fail("Chagua somo na darasa.");
+    if (!subjectId || !classId) return fail("Select a subject and class.");
 
     let hodTeacherId: number | null = null;
     if (body.hodTeacherId !== null && body.hodTeacherId !== undefined && body.hodTeacherId !== "") {
       hodTeacherId = positiveInt(body.hodTeacherId);
-      if (!hodTeacherId) return fail("Head of Department si sahihi.");
+      if (!hodTeacherId) return fail("Head of Department is not valid.");
       const [hod] = await db
         .select({ id: teachers.id })
         .from(teachers)
         .where(eq(teachers.id, hodTeacherId))
         .limit(1);
-      if (!hod) return fail("Mwalimu aliyechaguliwa hayupo.");
+      if (!hod) return fail("The selected teacher does not exist.");
     }
 
     const own = await requireOwnPair(user!, subjectId, classId);

@@ -18,9 +18,10 @@ export default function AppShell({ children, permission }: { children: ReactNode
 
   useEffect(() => {
     if (!loading && !user) {
-      window.location.href = "/login";
+      // Visitors who are not signed in and open the home page see the Welcome page first.
+      window.location.href = pathname === "/" ? "/welcome" : "/login";
     }
-  }, [loading, user]);
+  }, [loading, user, pathname]);
 
   useEffect(() => {
     if (!loading && mustRedirect) {

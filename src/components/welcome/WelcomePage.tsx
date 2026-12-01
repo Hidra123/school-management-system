@@ -18,7 +18,7 @@ const SLIDES: Slide[] = [
     image: "/welcome/slide-1.jpg",
     fallback: "linear-gradient(135deg,#0b1a4a 0%,#2845b5 55%,#06b6d4 100%)",
     title: "Run Your Whole School From One Place",
-    text: "Students, teachers, classes, attendance, exams and reports, together in ShuleHub.",
+    text: "Students, teachers, classes, attendance, exams and reports, together in ORSMS.",
   },
   {
     image: "/welcome/slide-2.jpg",
@@ -255,9 +255,9 @@ function Logo({ light, src }: { light?: boolean; src?: string }) {
         </span>
       )}
       <span className="leading-tight">
-        <span className={cls("block text-lg font-extrabold", light ? "text-white" : "text-[#0b1a4a]")}>ShuleHub</span>
-        <span className={cls("block text-[11px] font-medium", light ? "text-cyan-200" : "text-slate-500")}>
-          School Management System
+        <span className={cls("block text-2xl font-black tracking-tight", light ? "text-white" : "text-white")}>ORSMS</span>
+        <span className={cls("block text-[11px] font-semibold", light ? "text-slate-200" : "text-blue-100")}>
+          Smart Education. Better Future.
         </span>
       </span>
     </span>
@@ -301,7 +301,7 @@ export default function WelcomePage() {
 
   const accessHref = !loading && user ? (user.role === "admin" ? "/admin" : "/") : "/login";
   const accessLabel = !loading && user ? "Go to Dashboard" : "Staff Login";
-  const schoolName = info?.schoolName || "Your School";
+  const schoolName = info?.schoolName || "ORSMS";
   const counts = info?.counts;
 
   const stats = [
@@ -314,9 +314,9 @@ export default function WelcomePage() {
   return (
     <div className="bg-[#f4f7ff] text-slate-800">
       {/* ---------------- Navigation ---------------- */}
-      <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <a href="#home" aria-label="ShuleHub home">
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-gradient-to-r from-[#0755c9] via-[#1736b8] to-[#7900e8] text-white shadow-lg">
+        <div className="mx-auto flex h-[76px] max-w-[1500px] items-center justify-between px-4 sm:px-6 lg:px-8">
+          <a href="#home" aria-label="ORSMS home">
             <Logo src={info?.logo} />
           </a>
 
@@ -325,14 +325,14 @@ export default function WelcomePage() {
               <a
                 key={n.href}
                 href={n.href}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-[#eef2ff] hover:text-[#2845b5]"
+                className="rounded-lg px-3 py-2 text-sm font-bold text-white transition hover:bg-white/15 hover:text-cyan-200"
               >
                 {n.label}
               </a>
             ))}
             <Link
               href={accessHref}
-              className="ml-3 rounded-xl bg-gradient-to-r from-[#2845b5] to-[#7c3aed] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-900/20 transition hover:brightness-110"
+              className="ml-3 rounded-full bg-gradient-to-r from-[#4d00c8] to-[#0087e8] px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
             >
               {accessLabel}
             </Link>
@@ -375,7 +375,7 @@ export default function WelcomePage() {
       {/* ---------------- Hero slider ---------------- */}
       <section
         id="home"
-        className="relative h-[calc(100svh-4rem)] max-h-[780px] min-h-[540px] scroll-mt-16 overflow-hidden bg-[#0b1a4a]"
+        className="relative h-[360px] min-h-[340px] max-h-[520px] scroll-mt-20 overflow-hidden bg-[#071b58] sm:h-[390px] lg:h-[430px]"
         aria-roledescription="carousel"
         aria-label="School highlights"
         onMouseEnter={() => hero.setPaused(true)}
@@ -392,30 +392,30 @@ export default function WelcomePage() {
               i === hero.index ? "visible opacity-100" : "invisible opacity-0",
             )}
             style={{
-              backgroundImage: `linear-gradient(90deg, rgba(6,14,50,0.88) 0%, rgba(6,14,50,0.58) 55%, rgba(6,14,50,0.25) 100%), url(${s.image}), ${s.fallback}`,
+              backgroundImage: `linear-gradient(90deg, rgba(3,12,42,0.88) 0%, rgba(3,12,42,0.58) 48%, rgba(3,12,42,0.08) 100%), url(${s.image}), ${s.fallback}`,
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}
           >
-            <div className="mx-auto flex h-full max-w-7xl items-center px-4 pb-24 sm:px-6 lg:px-8">
+            <div className="mx-auto flex h-full max-w-[1320px] items-center px-6 sm:px-8 lg:px-12">
               <div className="max-w-2xl">
-                <p className="mb-4 inline-block rounded-full border border-cyan-300/40 bg-cyan-300/10 px-4 py-1 text-xs font-bold uppercase tracking-widest text-cyan-200">
+                <p className="mb-3 inline-block rounded-full border border-white/30 bg-white/10 px-4 py-1 text-xs font-bold uppercase tracking-widest text-cyan-100">
                   {schoolName}
                 </p>
-                <h1 className="text-4xl font-extrabold leading-tight text-white sm:text-5xl lg:text-6xl">{s.title}</h1>
-                <p className="mt-5 max-w-xl text-lg text-slate-200 sm:text-xl">{s.text}</p>
-                <div className="mt-8 flex flex-wrap gap-3">
+                <h1 className="max-w-2xl text-3xl font-black leading-[1.08] text-white drop-shadow-lg sm:text-4xl lg:text-[46px]">{s.title}</h1>
+                <p className="mt-4 max-w-xl text-base font-semibold text-white sm:text-xl">{s.text}</p>
+                <div className="mt-6 flex flex-wrap gap-3">
                   <Link
                     href={accessHref}
                     tabIndex={i === hero.index ? 0 : -1}
-                    className="rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#2563eb] px-7 py-3.5 text-base font-bold text-white shadow-lg shadow-cyan-900/30 transition hover:brightness-110"
+                    className="rounded-full bg-gradient-to-r from-[#7200df] to-[#087ee8] px-7 py-3 text-sm font-extrabold text-white shadow-lg transition hover:brightness-110"
                   >
                     {accessLabel}
                   </Link>
                   <a
                     href="#features"
                     tabIndex={i === hero.index ? 0 : -1}
-                    className="rounded-xl border border-white/40 bg-white/10 px-7 py-3.5 text-base font-bold text-white backdrop-blur transition hover:bg-white/20"
+                    className="rounded-full border-2 border-white/80 bg-black/15 px-7 py-3 text-sm font-extrabold text-white backdrop-blur transition hover:bg-white/20"
                   >
                     Explore Features
                   </a>
@@ -425,7 +425,7 @@ export default function WelcomePage() {
           </div>
         ))}
 
-        <div className="absolute inset-x-0 bottom-6 mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="absolute inset-x-0 bottom-4 mx-auto flex max-w-7xl items-center justify-center px-4">
           <Dots count={SLIDES.length} active={hero.index} onPick={hero.goTo} label="Slide" />
           <div className="flex gap-3">
             <ArrowButton dir="left" onClick={hero.prev} label="Previous slide" />
@@ -437,14 +437,14 @@ export default function WelcomePage() {
       {/* ---------------- Philosophy ---------------- */}
       <section
         id="philosophy"
-        className="scroll-mt-16 bg-gradient-to-br from-[#0b1a4a] via-[#1b1d6b] to-[#4c2a9c] px-4 py-20 sm:px-6 lg:px-8"
+        className="scroll-mt-20 bg-gradient-to-r from-[#f4f5ff] via-white to-[#f1efff] px-4 py-5 text-[#101b49] shadow-inner sm:px-6 lg:px-8"
         onMouseEnter={() => quotes.setPaused(true)}
         onMouseLeave={() => quotes.setPaused(false)}
       >
-        <div className="mx-auto max-w-4xl text-center">
+        <div className="mx-auto max-w-6xl text-center">
           <Reveal>
-            <p className="text-sm font-bold uppercase tracking-widest text-cyan-300">Our Philosophy</p>
-            <h2 className="mt-2 text-3xl font-extrabold text-white sm:text-4xl">Words That Guide Great Schools</h2>
+            <p className="text-xs font-extrabold uppercase tracking-widest text-[#6413d2]">Our Philosophy</p>
+            <h2 className="sr-only">Words That Guide Great Schools</h2>
           </Reveal>
 
           <div className="mt-10 grid" aria-roledescription="carousel" aria-label="Education quotations">
@@ -457,19 +457,19 @@ export default function WelcomePage() {
                   i === quotes.index ? "visible opacity-100" : "invisible opacity-0",
                 )}
               >
-                <span className="text-6xl leading-none text-cyan-300" aria-hidden="true">“</span>
-                <blockquote className="mt-2 text-xl font-semibold leading-relaxed text-white sm:text-2xl md:text-3xl">
+                <span className="text-6xl font-black leading-none text-[#6413d2]" aria-hidden="true">“</span>
+                <blockquote className="mt-1 text-lg font-semibold italic leading-relaxed text-[#111827] sm:text-xl md:text-2xl">
                   {q.text}
                 </blockquote>
                 <figcaption className="mt-6">
-                  <span className="block text-lg font-bold text-cyan-200">{q.author}</span>
-                  <span className="mt-1 block text-sm text-slate-300">{q.source}</span>
+                  <span className="block text-base font-bold italic text-[#6413d2]">{q.author}</span>
+                  <span className="mt-1 block text-xs text-slate-500">{q.source}</span>
                 </figcaption>
               </figure>
             ))}
           </div>
 
-          <div className="mt-10 flex items-center justify-center gap-5">
+          <div className="mt-3 flex items-center justify-center gap-5">
             <ArrowButton dir="left" onClick={quotes.prev} label="Previous quotation" />
             <Dots count={QUOTES.length} active={quotes.index} onPick={quotes.goTo} label="Quotation" />
             <ArrowButton dir="right" onClick={quotes.next} label="Next quotation" />
@@ -478,22 +478,22 @@ export default function WelcomePage() {
       </section>
 
       {/* ---------------- Features ---------------- */}
-      <section id="features" className="scroll-mt-16 px-4 py-20 sm:px-6 lg:px-8">
+      <section id="features" className="scroll-mt-20 bg-white px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <Reveal className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-bold uppercase tracking-widest text-[#7c3aed]">Key Features</p>
-            <h2 className="mt-2 text-3xl font-extrabold text-[#0b1a4a] sm:text-4xl">Everything Your School Needs</h2>
-            <p className="mt-3 text-slate-600">Simple tools for administrators and teachers, working together.</p>
+            <h2 className="mt-2 text-3xl font-extrabold text-[#0b1a4a] sm:text-4xl">Everything ORSMS Needs</h2>
+            <p className="mt-2 text-sm text-slate-600">Simple tools for administrators and teachers, working together.</p>
           </Reveal>
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f, i) => (
               <Reveal key={f.title} delay={(i % 3) * 90}>
-                <div className="h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-[#c5d4ff] hover:shadow-xl hover:shadow-blue-900/10">
-                  <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[#e0e9ff] to-[#ece4ff] text-3xl">
+                <div className="h-full rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-[#f6f8ff] p-5 text-center shadow-md transition hover:-translate-y-1 hover:border-[#c5d4ff] hover:shadow-xl">
+                  <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[#e0e9ff] to-[#ece4ff] text-3xl">
                     {f.icon}
                   </div>
-                  <h3 className="mt-5 text-lg font-bold text-[#0b1a4a]">{f.title}</h3>
+                  <h3 className="mt-3 text-base font-extrabold text-[#0b1a4a]">{f.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.text}</p>
                 </div>
               </Reveal>
@@ -506,12 +506,12 @@ export default function WelcomePage() {
       <section id="about" className="scroll-mt-16 bg-white px-4 py-20 sm:px-6 lg:px-8">
         <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
           <Reveal>
-            <p className="text-sm font-bold uppercase tracking-widest text-[#7c3aed]">About ShuleHub</p>
+            <p className="text-sm font-bold uppercase tracking-widest text-[#7c3aed]">About ORSMS</p>
             <h2 className="mt-2 text-3xl font-extrabold text-[#0b1a4a] sm:text-4xl">
-              A Smarter Way to Manage Your School
+              A Smarter Way to Manage ORSMS
             </h2>
             <p className="mt-4 text-lg leading-relaxed text-slate-600">
-              ShuleHub brings the daily work of a school into one secure place, so leaders spend less time on paperwork
+              ORSMS brings the daily work of a school into one secure place, so leaders spend less time on paperwork
               and more time on learning.
             </p>
             <ul className="mt-6 space-y-3">
@@ -545,32 +545,32 @@ export default function WelcomePage() {
       </section>
 
       {/* ---------------- Statistics ---------------- */}
-      <section className="bg-gradient-to-r from-[#0b1a4a] via-[#2845b5] to-[#0e7490] px-4 py-16 sm:px-6 lg:px-8" aria-label="School statistics">
+      <section className="bg-gradient-to-r from-[#0755c9] via-[#101c78] to-[#5600c9] px-4 py-7 sm:px-6 lg:px-8" aria-label="School statistics">
         <div className="mx-auto max-w-7xl">
           <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
             {stats.map((s) => (
-              <div key={s.label} className="rounded-2xl border border-white/15 bg-white/10 p-6 text-center backdrop-blur">
-                <div className="text-3xl" aria-hidden="true">{s.icon}</div>
-                <div className="mt-2 text-4xl font-extrabold text-white sm:text-5xl">
+              <div key={s.label} className="border-r border-white/50 px-3 py-2 text-center last:border-0">
+                <div className="text-3xl sm:text-4xl" aria-hidden="true">{s.icon}</div>
+                <div className="mt-1 text-3xl font-black text-yellow-300 sm:text-4xl">
                   <Counter value={s.value} />
                 </div>
-                <div className="mt-1 text-sm font-semibold uppercase tracking-wider text-cyan-200">{s.label}</div>
+                <div className="mt-1 text-sm font-bold text-white">{s.label}</div>
               </div>
             ))}
           </div>
-          <p className="mt-6 text-center text-xs text-slate-300">Live totals from this school&apos;s records.</p>
+          <p className="mt-3 text-center text-[11px] text-blue-100">Live totals from this school&apos;s records.</p>
         </div>
       </section>
 
       {/* ---------------- Call to action ---------------- */}
-      <section className="px-4 py-20 sm:px-6 lg:px-8">
+      <section className="bg-gradient-to-r from-[#6b00df] via-[#0755c9] to-[#087ee8] px-4 py-8 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="mx-auto max-w-5xl rounded-3xl bg-gradient-to-br from-[#2845b5] via-[#5b3fd0] to-[#7c3aed] px-6 py-14 text-center shadow-2xl shadow-blue-900/25 sm:px-12">
-            <h2 className="text-3xl font-extrabold text-white sm:text-4xl">Ready to Transform Your School?</h2>
-            <p className="mx-auto mt-3 max-w-xl text-lg text-blue-100">
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 text-center sm:flex-row sm:text-left">
+            <h2 className="text-3xl font-extrabold text-white sm:text-4xl">Ready to Transform ORSMS?</h2>
+            <p className="mt-2 max-w-xl text-base font-semibold text-blue-100">
               Sign in and start managing students, teachers, exams and reports today.
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <div className="flex flex-wrap justify-center gap-3">
               <Link
                 href={accessHref}
                 className="rounded-xl bg-white px-8 py-3.5 text-base font-bold text-[#2845b5] shadow-lg transition hover:bg-[#eef2ff]"
@@ -589,8 +589,8 @@ export default function WelcomePage() {
       </section>
 
       {/* ---------------- Footer / Contact ---------------- */}
-      <footer id="contact" className="scroll-mt-16 bg-[#081238] px-4 pb-8 pt-14 text-slate-300 sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-3">
+      <footer id="contact" className="scroll-mt-20 bg-[#061638] px-4 pb-7 pt-8 text-slate-300 sm:px-6 lg:px-8">
+        <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3">
           <div>
             <Logo light src={info?.logo} />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-400">
@@ -614,7 +614,7 @@ export default function WelcomePage() {
 
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-white">Contact</h3>
-            <p className="mt-4 text-sm font-semibold text-white">{info?.schoolName || "Your School"}</p>
+            <p className="mt-4 text-sm font-semibold text-white">{info?.schoolName || "ORSMS"}</p>
             {info?.councilName && <p className="text-sm text-slate-400">{info.councilName}</p>}
             <p className="mt-3 text-sm text-slate-400">
               Need an account or help signing in? Please contact your school administrator.
@@ -623,7 +623,7 @@ export default function WelcomePage() {
         </div>
 
         <div className="mx-auto mt-10 flex max-w-7xl flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} ShuleHub. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} ORSMS. All rights reserved.</p>
           <p className="flex gap-4">
             <span title="Coming soon">Privacy Policy</span>
             <span title="Coming soon">Terms of Use</span>

@@ -2,7 +2,6 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { studentExamRemarks } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
-import { createApproval } from "@/lib/approvals";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -72,38 +71,19 @@ export async function PUT(req: Request) {
       .where(and(eq(studentExamRemarks.studentId, studentId), eq(studentExamRemarks.examId, examId)))
       .limit(1);
 
-    const pending = user!.role !== "admin";
     if (existing) {
       const [updated] = await db
         .update(studentExamRemarks)
-        .set({ ...values, approvalStatus: pending ? "pending" : "approved", isApproved: !pending })
+        .set({ ...values, approvalStatus: "approved", isApproved: true })
         .where(eq(studentExamRemarks.id, existing.id))
         .returning();
-      if (pending) {
-        await createApproval({
-          type: "behavior_remark",
-          refId: updated.id,
-          summary: `Behavioural assessment for student #${studentId} (exam #${examId})`,
-          submittedById: user!.id,
-          submittedByName: user!.name,
-        });
-      }
       return Response.json(updated);
     }
 
     const [created] = await db
       .insert(studentExamRemarks)
-      .values({ studentId, examId, ...values, approvalStatus: pending ? "pending" : "approved", isApproved: !pending })
+      .values({ studentId, examId, ...values, approvalStatus: "approved", isApproved: true })
       .returning();
-    if (pending) {
-      await createApproval({
-        type: "behavior_remark",
-        refId: created.id,
-        summary: `Behavioural assessment for student #${studentId} (exam #${examId})`,
-        submittedById: user!.id,
-        submittedByName: user!.name,
-      });
-    }
     return Response.json(created);
   } catch (e) {
     return dbErrorResponse(e, "save student remarks");

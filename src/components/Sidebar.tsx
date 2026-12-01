@@ -6,6 +6,12 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { ADMIN_SIDEBAR, MEMBER_SIDEBAR } from "@/lib/permissions";
 import { cls } from "@/lib/utils";
+import {
+  ACADEMIC_MESSAGES,
+  ACADEMIC_PROFILE,
+  ACADEMIC_SECTIONS,
+  findAcademicSection,
+} from "@/lib/academicNav";
 
 type SidebarLink = {
   href: string;
@@ -212,6 +218,51 @@ function AccordionNav({ links, pathname }: { links: SidebarLink[]; pathname: str
   );
 }
 
+// Flat (non-collapsible) navigation used ONLY for the Academic role.
+type FlatItem = { href: string; label: string; icon: string; active: boolean };
+
+function AcademicNav({ pathname }: { pathname: string }) {
+  const section = findAcademicSection(pathname);
+  const main: FlatItem[] = [
+    ...ACADEMIC_SECTIONS.map((s) => ({
+      href: s.defaultHref,
+      label: s.label,
+      icon: s.icon,
+      active: section?.key === s.key,
+    })),
+    { ...ACADEMIC_MESSAGES, active: pathname === "/messages" || pathname.startsWith("/messages/") },
+  ];
+  const profile: FlatItem = {
+    ...ACADEMIC_PROFILE,
+    active: pathname === "/profile" || pathname.startsWith("/profile/"),
+  };
+
+  const renderItem = (l: FlatItem) => (
+    <Link
+      key={l.label}
+      href={l.href}
+      aria-current={l.active ? "page" : undefined}
+      className={cls(
+        "group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition",
+        l.active
+          ? "bg-gradient-to-r from-indigo-700 to-violet-700 font-bold text-white shadow-md shadow-blue-900/15"
+          : "text-slate-600 hover:bg-blue-50 hover:text-blue-800",
+      )}
+    >
+      <span className="text-base">{l.icon}</span>
+      <span className="flex-1 truncate">{l.label}</span>
+    </Link>
+  );
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="space-y-1">{main.map(renderItem)}</div>
+      <div className="flex-1" />
+      <div className="mt-3 border-t border-slate-200 pt-3">{renderItem(profile)}</div>
+    </div>
+  );
+}
+
 export default function Sidebar({ locked = false }: { locked?: boolean }) {
   const pathname = usePathname();
   const { user, hasPerm, logout } = useAuth();
@@ -251,26 +302,16 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
             }));
           }
 
-          // Customized Academic Panel layout for Academic Master
-          // Includes Lesson Plans and Subject Log Book marked with TIE badge
+          // Academic role: 6 flat items (used for the mobile header strip)
           const academicLinks: SidebarLink[] = [
-            { href: "/", label: "Dashboard", icon: "🏠", group: "MAIN" },
-            { href: "/profile", label: "Academic Profile", icon: "👤", group: "MAIN" },
-            { href: "/students", label: "Student Admissions", icon: "👨‍🎓", group: "STUDENT MANAGEMENT" },
-            { href: "/classes", label: "Manage Classes", icon: "🏫", group: "STUDENT MANAGEMENT" },
-            { href: "/map-students", label: "Map Students", icon: "👥", group: "STUDENT MANAGEMENT" },
-            { href: "/year-progression", label: "Year Progression", icon: "➔", group: "YEAR MANAGEMENT" },
-            { href: "/attendance-tracking", label: "Attendance Tracking", icon: "🗓️", group: "MONITORING" },
-            { href: "/subjects", label: "Manage Subjects", icon: "📚", group: "ACADEMIC" },
-            { href: "/exams", label: "Examination Center", icon: "📋", group: "ACADEMIC" },
-            { href: "/grades", label: "Submit Scores", icon: "📝", group: "ACADEMIC" },
-            { href: "/grades/tracking", label: "Tracking Scores", icon: "📊", group: "ACADEMIC" },
-            { href: "/timetable", label: "Manage Timetable", icon: "📅", group: "ACADEMIC" },
-            { href: "/lesson-plans", label: "Lesson Plans", icon: "📖", group: "ACADEMIC", tag: "TIE" },
-            { href: "/logbook", label: "Subject Log Book", icon: "📓", group: "ACADEMIC", tag: "TIE" },
-            { href: "/tod", label: "TOD Report", icon: "🔰", group: "ACADEMIC" },
-            { href: "/messages", label: "Messages", icon: "💬", group: "COMMUNICATION" },
-            { href: "/profile", label: "Change Password", icon: "🔑", group: "ACCOUNT" },
+            ...ACADEMIC_SECTIONS.map((s) => ({
+              href: s.defaultHref,
+              label: s.label,
+              icon: s.icon,
+              group: "ACADEMIC",
+            })),
+            { ...ACADEMIC_MESSAGES, group: "ACADEMIC" },
+            { ...ACADEMIC_PROFILE, group: "ACADEMIC" },
           ];
 
           return academicLinks;
@@ -309,9 +350,15 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-2.5 scrollbar-none">
           {links.map((l) => {
+            const sec = findAcademicSection(pathname);
             const active =
-              pathname === l.href ||
-              (l.href !== "/" && l.href !== "/admin" && pathname.startsWith(l.href));
+              isAcademicMaster && !locked
+                ? (() => {
+                    const s = ACADEMIC_SECTIONS.find((x) => x.defaultHref === l.href);
+                    return s ? sec?.key === s.key : pathname === l.href || pathname.startsWith(l.href + "/");
+                  })()
+                : pathname === l.href ||
+                  (l.href !== "/" && l.href !== "/admin" && pathname.startsWith(l.href));
             return (
               <Link
                 key={l.href}
@@ -366,8 +413,12 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
         </div>
 
         {/* Collapsible Accordion Navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-thumb-slate-200">
-          <AccordionNav links={links} pathname={pathname} />
+        <nav className="flex flex-1 flex-col overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-thumb-slate-200">
+          {isAcademicMaster && !isAdmin && !locked ? (
+            <AcademicNav pathname={pathname} />
+          ) : (
+            <AccordionNav links={links} pathname={pathname} />
+          )}
         </nav>
 
         {/* User Card & Logout Footer */}

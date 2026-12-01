@@ -15,14 +15,14 @@ export default function SubjectLogBookPage() {
     fetch("/api/logbook/context")
       .then(async (r) => {
         const body = await r.json().catch(() => null);
-        if (!r.ok) throw new Error(body?.error || "Imeshindwa kupakia taarifa.");
+        if (!r.ok) throw new Error(body?.error || "Failed to load the logbook data.");
         return body as LogbookContext;
       })
       .then((d) => {
         if (active) setData(d);
       })
       .catch((e: unknown) => {
-        if (active) setError(e instanceof Error ? e.message : "Imeshindwa kupakia taarifa.");
+        if (active) setError(e instanceof Error ? e.message : "Failed to load the logbook data.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -41,9 +41,9 @@ export default function SubjectLogBookPage() {
           subtitle="Record the topics you taught from the TIE list and print your logbook (A4 landscape)"
         />
 
-        {loading && <Loader label="Inapakia..." />}
+        {loading && <Loader label="Loading..." />}
 
-        {!loading && error && <EmptyState icon="⚠️" title="Hitilafu" message={error} />}
+        {!loading && error && <EmptyState icon="⚠️" title="Error" message={error} />}
 
         {!loading && !error && data && <SubjectLogbook ctx={data} />}
       </div>

@@ -162,7 +162,6 @@ export const ADMIN_SIDEBAR = [
   { href: "/admin", label: "Dashboard", icon: "📊", group: "MAIN" },
   // STAFF MANAGEMENT
   { href: "/admin/teachers", label: "Manage Teachers", icon: "👨‍🏫", group: "STAFF MANAGEMENT" },
-  { href: "/admin/admissions", label: "Approve Admissions", icon: "✅", group: "STAFF MANAGEMENT" },
   { href: "/admin/monitor", label: "Monitor Dashboards", icon: "📡", group: "STAFF MANAGEMENT" },
   // ASSIGNMENTS
   { href: "/admin/assignments", label: "Assignments", icon: "🎯", group: "ASSIGNMENTS" },

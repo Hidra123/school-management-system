@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import AuthLoginForm from "@/components/auth/AuthLoginForm";
 import { cls } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
@@ -110,6 +111,10 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function supportsIntersectionObserver(): boolean {
+  return "IntersectionObserver" in window;
+}
+
 /** Fades content in once it scrolls into view. */
 function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -118,9 +123,9 @@ function Reveal({ children, delay = 0, className }: { children: ReactNode; delay
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (!("IntersectionObserver" in window)) {
-      setOn(true);
-      return;
+    if (!supportsIntersectionObserver()) {
+      const frame = window.requestAnimationFrame(() => setOn(true));
+      return () => window.cancelAnimationFrame(frame);
     }
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -159,9 +164,9 @@ function Counter({ value }: { value: number | null }) {
     if (value === null) return;
     const el = ref.current;
     if (!el) return;
-    if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
-      setShown(value);
-      return;
+    if (prefersReducedMotion() || !supportsIntersectionObserver()) {
+      const frame = window.requestAnimationFrame(() => setShown(value));
+      return () => window.cancelAnimationFrame(frame);
     }
     let raf = 0;
     const io = new IntersectionObserver(
@@ -264,6 +269,86 @@ function Logo({ light, src }: { light?: boolean; src?: string }) {
   );
 }
 
+function AccessAction({
+  signedIn,
+  href,
+  onLogin,
+  className,
+  tabIndex,
+  children,
+}: {
+  signedIn: boolean;
+  href: string;
+  onLogin: () => void;
+  className: string;
+  tabIndex?: number;
+  children: ReactNode;
+}) {
+  if (signedIn) {
+    return (
+      <Link href={href} className={className} tabIndex={tabIndex}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onLogin}
+      aria-haspopup="dialog"
+      className={className}
+      tabIndex={tabIndex}
+    >
+      {children}
+    </button>
+  );
+}
+
+function StaffLoginModal({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/70 px-4 py-8 backdrop-blur-md"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="staff-login-title"
+        className="relative w-full max-w-lg rounded-3xl border border-white/30 bg-slate-900/65 p-4 text-white shadow-2xl backdrop-blur-2xl sm:p-6"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close sign-in dialog"
+          className="absolute right-6 top-6 z-10 grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-white/10 text-lg text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+        >
+          ×
+        </button>
+        <div className="mb-5 pr-12">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-200">ORSMS secure portal</p>
+          <h2 id="staff-login-title" className="mt-1 text-2xl font-extrabold text-white">Staff Login</h2>
+        </div>
+        <AuthLoginForm appearance="glass" />
+      </section>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
@@ -272,8 +357,10 @@ export default function WelcomePage() {
   const { user, loading } = useAuth();
   const [info, setInfo] = useState<PublicInfo | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   const hero = useCarousel(SLIDES.length, 6000);
   const quotes = useCarousel(QUOTES.length, 8000);
+  const closeLogin = useCallback(() => setLoginOpen(false), []);
 
   // Smooth scrolling for the in-page menu (only while this page is open).
   useEffect(() => {
@@ -299,8 +386,9 @@ export default function WelcomePage() {
     };
   }, []);
 
-  const accessHref = !loading && user ? (user.role === "admin" ? "/admin" : "/") : "/login";
-  const accessLabel = !loading && user ? "Go to Dashboard" : "Staff Login";
+  const signedIn = !loading && Boolean(user);
+  const accessHref = user?.role === "admin" ? "/admin" : "/";
+  const accessLabel = signedIn ? "Go to Dashboard" : "Staff Login";
   const schoolName = info?.schoolName || "ORSMS";
   const counts = info?.counts;
 
@@ -330,12 +418,14 @@ export default function WelcomePage() {
                 {n.label}
               </a>
             ))}
-            <Link
+            <AccessAction
+              signedIn={signedIn}
               href={accessHref}
+              onLogin={() => setLoginOpen(true)}
               className="ml-3 rounded-full bg-gradient-to-r from-[#4d00c8] to-[#0087e8] px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
             >
               {accessLabel}
-            </Link>
+            </AccessAction>
           </nav>
 
           <button
@@ -362,12 +452,14 @@ export default function WelcomePage() {
                 {n.label}
               </a>
             ))}
-            <Link
+            <AccessAction
+              signedIn={signedIn}
               href={accessHref}
+              onLogin={() => setLoginOpen(true)}
               className="mt-2 block rounded-xl bg-gradient-to-r from-[#2845b5] to-[#7c3aed] px-5 py-3 text-center text-base font-bold text-white"
             >
               {accessLabel}
-            </Link>
+            </AccessAction>
           </nav>
         )}
       </header>
@@ -405,13 +497,15 @@ export default function WelcomePage() {
                 <h1 className="max-w-2xl text-3xl font-black leading-[1.08] text-white drop-shadow-lg sm:text-4xl lg:text-[46px]">{s.title}</h1>
                 <p className="mt-4 max-w-xl text-base font-semibold text-white sm:text-xl">{s.text}</p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link
+                  <AccessAction
+                    signedIn={signedIn}
                     href={accessHref}
-                    tabIndex={i === hero.index ? 0 : -1}
+                    onLogin={() => setLoginOpen(true)}
                     className="rounded-full bg-gradient-to-r from-[#7200df] to-[#087ee8] px-7 py-3 text-sm font-extrabold text-white shadow-lg transition hover:brightness-110"
+                    tabIndex={i === hero.index ? 0 : -1}
                   >
                     {accessLabel}
-                  </Link>
+                  </AccessAction>
                   <a
                     href="#features"
                     tabIndex={i === hero.index ? 0 : -1}
@@ -571,18 +665,22 @@ export default function WelcomePage() {
               Sign in and start managing students, teachers, exams and reports today.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Link
+              <AccessAction
+                signedIn={signedIn}
                 href={accessHref}
+                onLogin={() => setLoginOpen(true)}
                 className="rounded-xl bg-white px-8 py-3.5 text-base font-bold text-[#2845b5] shadow-lg transition hover:bg-[#eef2ff]"
               >
                 Get Started
-              </Link>
-              <Link
+              </AccessAction>
+              <AccessAction
+                signedIn={signedIn}
                 href={accessHref}
+                onLogin={() => setLoginOpen(true)}
                 className="rounded-xl border border-white/50 bg-white/10 px-8 py-3.5 text-base font-bold text-white transition hover:bg-white/20"
               >
                 {accessLabel}
-              </Link>
+              </AccessAction>
             </div>
           </div>
         </Reveal>
@@ -607,7 +705,14 @@ export default function WelcomePage() {
                 </li>
               ))}
               <li>
-                <Link href={accessHref} className="transition hover:text-cyan-300">{accessLabel}</Link>
+                <AccessAction
+                  signedIn={signedIn}
+                  href={accessHref}
+                  onLogin={() => setLoginOpen(true)}
+                  className="transition hover:text-cyan-300"
+                >
+                  {accessLabel}
+                </AccessAction>
               </li>
             </ul>
           </div>
@@ -630,6 +735,7 @@ export default function WelcomePage() {
           </p>
         </div>
       </footer>
+      {loginOpen && <StaffLoginModal onClose={closeLogin} />}
     </div>
   );
 }

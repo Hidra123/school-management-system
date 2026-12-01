@@ -37,7 +37,7 @@ const card = "rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(body?.error || "Imeshindwa. Jaribu tena.");
+  if (!res.ok) throw new Error(body?.error || "Something went wrong. Please try again.");
   return body as T;
 }
 
@@ -46,7 +46,7 @@ function jsonInit(method: string, data: unknown): RequestInit {
 }
 
 function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : "Imeshindwa. Jaribu tena.";
+  return e instanceof Error ? e.message : "Something went wrong. Please try again.";
 }
 
 const keyOf = (a: LogbookAssignment) => `${a.subjectId}-${a.classId}`;
@@ -61,8 +61,8 @@ export function SubjectLogbook({ ctx }: { ctx: LogbookContext }) {
     return (
       <EmptyState
         icon="📓"
-        title="Hujapangiwa somo"
-        message="Admin anapaswa kukupangia somo na darasa kwanza, kisha Logbook yako itaonekana hapa."
+        title="No subject assigned"
+        message="The admin must assign you a subject and class first. Your logbook will then appear here."
       />
     );
   }
@@ -70,7 +70,7 @@ export function SubjectLogbook({ ctx }: { ctx: LogbookContext }) {
   return (
     <div className="space-y-4">
       <div className={card}>
-        <h2 className="text-sm font-black text-slate-900">Taarifa za msingi</h2>
+        <h2 className="text-sm font-black text-slate-900">Basic information</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="School">
             <div className={`${inputCls} bg-slate-50`}>{ctx.schoolName || "-"}</div>
@@ -195,18 +195,18 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
       topic = mTopic.trim();
       subTopic = mSub.trim();
       concept = mConcept.trim();
-      if (!topic) return setError("Andika Topic.");
+      if (!topic) return setError("Enter the Topic.");
     } else {
-      if (!topicNode) return setError("Chagua Topic.");
-      if (!subNode) return setError("Chagua Sub-topic.");
+      if (!topicNode) return setError("Select a Topic.");
+      if (!subNode) return setError("Select a Sub-topic.");
       const chosen = subNode.concepts.filter((c) => picked.includes(c));
-      if (chosen.length === 0) return setError("Chagua angalau Concept moja.");
+      if (chosen.length === 0) return setError("Select at least one Concept.");
       topic = topicNode.topic;
       subTopic = subNode.subtopic;
       concept = chosen.join("; ");
     }
-    if (!dateFrom) return setError("Chagua tarehe ya FROM.");
-    if (dateTo && dateTo < dateFrom) return setError("Tarehe ya TO haiwezi kuwa kabla ya FROM.");
+    if (!dateFrom) return setError("Select the FROM date.");
+    if (dateTo && dateTo < dateFrom) return setError("The TO date cannot be before the FROM date.");
 
     setBusy(true);
     try {
@@ -244,10 +244,10 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
   async function saveEdit() {
     if (!editing) return;
     setError("");
-    if (!editForm.topic.trim()) return setError("Andika Topic.");
-    if (!editForm.dateFrom) return setError("Chagua tarehe ya FROM.");
+    if (!editForm.topic.trim()) return setError("Enter the Topic.");
+    if (!editForm.dateFrom) return setError("Select the FROM date.");
     if (editForm.dateTo && editForm.dateTo < editForm.dateFrom) {
-      return setError("Tarehe ya TO haiwezi kuwa kabla ya FROM.");
+      return setError("The TO date cannot be before the FROM date.");
     }
     setBusy(true);
     try {
@@ -272,7 +272,7 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
   }
 
   async function deleteEntry(e: LogbookEntry) {
-    if (!window.confirm(`Futa safu ya "${e.topic}"?`)) return;
+    if (!window.confirm(`Delete the row "${e.topic}"?`)) return;
     setBusy(true);
     setError("");
     try {
@@ -289,8 +289,8 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
     setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
   }
 
-  if (loading) return <Loader label="Inapakia Logbook..." />;
-  if (loadError) return <EmptyState icon="⚠️" title="Hitilafu" message={loadError} />;
+  if (loading) return <Loader label="Loading logbook..." />;
+  if (loadError) return <EmptyState icon="⚠️" title="Error" message={loadError} />;
 
   return (
     <div className="space-y-4">
@@ -304,7 +304,7 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
       <div className={card}>
         <h2 className="text-sm font-black text-slate-900">Head of Department</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Chagua mwalimu wa idara. Jina na saini yake vitajijaza kwenye karatasi.
+          Choose the teacher who heads the department. Their name and signature will fill in on the sheet.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Head of Department">
@@ -314,7 +314,7 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
               disabled={busy}
               onChange={(e) => changeHod(e.target.value)}
             >
-              <option value="">— Chagua —</option>
+              <option value="">— Select —</option>
               {ctx.hodChoices.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -324,11 +324,11 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
           </Field>
           <div className="flex items-end gap-6 text-xs text-slate-500">
             <div>
-              <div className="font-semibold text-slate-700">Saini ya Subject Teacher</div>
+              <div className="font-semibold text-slate-700">Subject Teacher signature</div>
               <div className="mt-1 text-base italic text-indigo-800">{signatureFromName(ctx.teacher.name)}</div>
             </div>
             <div>
-              <div className="font-semibold text-slate-700">Saini ya HOD</div>
+              <div className="font-semibold text-slate-700">HOD signature</div>
               <div className="mt-1 text-base italic text-indigo-800">{hod ? signatureFromName(hod.name) : "—"}</div>
             </div>
           </div>
@@ -338,17 +338,17 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
       {/* Add a row */}
       <div className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-black text-slate-900">Ongeza safu</h2>
+          <h2 className="text-sm font-black text-slate-900">Add a row</h2>
           {tieAvailable && (
             <button type="button" className="text-xs font-semibold text-indigo-600 hover:underline" onClick={() => setManual((m) => !m)}>
-              {useManual ? "Chagua kutoka orodha ya TIE" : "Andika mwenyewe"}
+              {useManual ? "Choose from the TIE list" : "Type manually"}
             </button>
           )}
         </div>
 
         {!tieAvailable && (
           <p className="mt-1 text-xs text-slate-500">
-            Orodha ya mada ya somo hili haijaingizwa bado, andika Topic, Sub-topic na Concept mwenyewe.
+            The topic list for this subject has not been added yet. Type the Topic, Sub-topic and Concept manually.
           </p>
         )}
 
@@ -365,7 +365,7 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
                     setPicked([]);
                   }}
                 >
-                  <option value="">— Chagua Topic —</option>
+                  <option value="">— Select Topic —</option>
                   {tree.map((t, i) => (
                     <option key={t.topic} value={i}>
                       {t.topic}
@@ -384,7 +384,7 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
                     setPicked(sub ? [...sub.concepts] : []);
                   }}
                 >
-                  <option value="">— Chagua Sub-topic —</option>
+                  <option value="">— Select Sub-topic —</option>
                   {topicNode?.subtopics.map((s, i) => (
                     <option key={s.subtopic} value={i}>
                       {s.subtopic}
@@ -446,20 +446,20 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
           </Field>
           <div className="flex items-end">
             <button type="button" className={`${btnPrimary} w-full`} disabled={busy} onClick={addEntry}>
-              ➕ Ongeza safu
+              ➕ Add row
             </button>
           </div>
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">Ukiacha Date TO wazi, itatumika tarehe ya FROM.</p>
+        <p className="mt-2 text-[11px] text-slate-400">If you leave Date TO empty, the FROM date is used.</p>
       </div>
 
       {/* Rows */}
       <div className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-black text-slate-900">Safu za Logbook ({book.entries.length})</h2>
+          <h2 className="text-sm font-black text-slate-900">Logbook rows ({book.entries.length})</h2>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnGhost} onClick={() => setShowPreview((s) => !s)}>
-              {showPreview ? "Ficha Preview" : "👁️ Preview"}
+              {showPreview ? "Hide Preview" : "👁️ Preview"}
             </button>
             <button
               type="button"
@@ -473,7 +473,7 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
         </div>
 
         {book.entries.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">Hakuna safu bado. Ongeza safu ya kwanza hapo juu.</p>
+          <p className="mt-3 text-sm text-slate-500">No rows yet. Add your first row above.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
@@ -499,10 +499,10 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
                     <td className="py-2 pr-3 whitespace-nowrap text-slate-700">{formatDMY(e.dateTo)}</td>
                     <td className="py-2 whitespace-nowrap text-right">
                       <button type="button" className="mr-3 text-xs font-semibold text-indigo-600 hover:underline" disabled={busy} onClick={() => startEdit(e)}>
-                        Hariri
+                        Edit
                       </button>
                       <button type="button" className="text-xs font-semibold text-rose-600 hover:underline" disabled={busy} onClick={() => deleteEntry(e)}>
-                        Futa
+                        Delete
                       </button>
                     </td>
                   </tr>
@@ -521,7 +521,7 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
       )}
 
       {/* Edit a row */}
-      <Modal open={editing !== null} title="Hariri safu" onClose={() => setEditing(null)} wide>
+      <Modal open={editing !== null} title="Edit row" onClose={() => setEditing(null)} wide>
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Topic" required>
@@ -544,10 +544,10 @@ function Workspace({ ctx, pair }: { ctx: LogbookContext; pair: LogbookAssignment
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" className={btnGhost} onClick={() => setEditing(null)}>
-              Ghairi
+              Cancel
             </button>
             <button type="button" className={btnPrimary} disabled={busy} onClick={saveEdit}>
-              Hifadhi
+              Save
             </button>
           </div>
         </div>

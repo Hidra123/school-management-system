@@ -10,6 +10,7 @@ import {
   serial,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -422,6 +423,49 @@ export const teacherSubjectClasses = pgTable(
 );
 
 
+// ---------- Subject Logbook (Sehemu 10.4) ----------
+// One logbook per teacher + subject + class + academic year. The teacher picks the topic parts
+// from the TIE list (LessonPlanData.ts); the text is COPIED into the entry so later edits of that
+// data file never change old logbooks. hodTeacherId = the Head of Department chosen by the teacher.
+export const subjectLogbooks = pgTable(
+  "subject_logbooks",
+  {
+    id: serial("id").primaryKey(),
+    teacherId: integer("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    subjectId: integer("subject_id")
+      .notNull()
+      .references(() => subjects.id, { onDelete: "cascade" }),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    academicYear: varchar("academic_year", { length: 20 }).notNull().default(""),
+    hodTeacherId: integer("hod_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("subject_logbooks_unique").on(t.teacherId, t.subjectId, t.classId, t.academicYear)],
+);
+
+export const subjectLogbookEntries = pgTable(
+  "subject_logbook_entries",
+  {
+    id: serial("id").primaryKey(),
+    logbookId: integer("logbook_id")
+      .notNull()
+      .references(() => subjectLogbooks.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    topic: varchar("topic", { length: 300 }).notNull().default(""),
+    subTopic: varchar("sub_topic", { length: 300 }).notNull().default(""),
+    concept: text("concept").notNull().default(""),
+    dateFrom: date("date_from", { mode: "string" }),
+    dateTo: date("date_to", { mode: "string" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("subject_logbook_entries_logbook_idx").on(t.logbookId, t.sortOrder)],
+);
+
 // ---------- Admin Approvals & System Lock ----------
 // One queue for every action the admin must approve (Approve Admissions page).
 // New sensitive work submitted by members lands here as "pending"; the admin
@@ -577,6 +621,8 @@ export type StudentExamRemarksRow = typeof studentExamRemarks.$inferSelect;
 export type TimetableSettingsRow = typeof timetableSettings.$inferSelect;
 export type TimetableSlotRow = typeof timetableSlots.$inferSelect;
 export type TeacherSubjectClassRow = typeof teacherSubjectClasses.$inferSelect;
+export type SubjectLogbookRow = typeof subjectLogbooks.$inferSelect;
+export type SubjectLogbookEntryRow = typeof subjectLogbookEntries.$inferSelect;
 export type ApprovalRow = typeof approvals.$inferSelect;
 export type AppSettingsRow = typeof appSettings.$inferSelect;
 export type StudentSubjectMapRow = typeof studentSubjectMap.$inferSelect;

@@ -8,13 +8,20 @@ import { Avatar, PageHeader } from "@/components/ui";
 export default function ProfilePage() {
   const { user } = useAuth();
   const forced = !!user?.mustChangePassword;
+  const isAcademic = user?.staffRole === "academic_master";
 
   return (
     <AppShell>
       <PageHeader
-        icon="🔑"
-        title="Change Password"
-        subtitle={forced ? "You must set a new password before continuing" : "Update your account password"}
+        icon={isAcademic ? "👤" : "🔑"}
+        title={isAcademic ? "My Profile" : "Change Password"}
+        subtitle={
+          forced
+            ? "You must set a new password before continuing"
+            : isAcademic
+              ? "Your account details and password settings"
+              : "Update your account password"
+        }
       />
 
       {forced && (
@@ -39,7 +46,7 @@ export default function ProfilePage() {
             </div>
           </div>
           <dl className="mt-4 space-y-1.5 text-sm">
-            <div className="flex justify-between"><dt className="text-slate-500">Role</dt><dd className="font-semibold text-slate-700">Staff Member</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-500">Role</dt><dd className="font-semibold text-slate-700">{isAcademic ? "Academic Master" : "Staff Member"}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">Permissions</dt><dd className="font-semibold text-slate-700">{user?.permissions.length ?? 0}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">Password status</dt><dd className={forced ? "font-semibold text-amber-600" : "font-semibold text-emerald-600"}>{forced ? "Default (change now)" : "Custom ✓"}</dd></div>
           </dl>

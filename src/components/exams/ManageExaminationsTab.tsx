@@ -220,12 +220,6 @@ export default function ManageExaminationsTab() {
           <p className="text-sm font-bold text-white">📋 Examination List</p>
           <button onClick={() => refresh()} className="rounded-lg bg-white px-3 py-1 text-xs font-bold text-blue-700 hover:bg-blue-100">🔄 Reload</button>
         </div>
-        {examList.some((e) => e.approvalStatus === "pending") && (
-          <p className="border-b border-amber-100 bg-amber-50 px-5 py-2.5 text-xs font-semibold text-amber-800">
-            ⏳ Exam zenye lebo <b>&quot;Pending Admin&quot;</b> hazionekani bado kwa walimu kwenye Submit Scores — zinasubiri
-            Admin aende <b>Approve Admissions &amp; Academic Work → Exams</b> (/admin/admissions) na azi-approve kwanza.
-          </p>
-        )}
         {loading ? (
           <Loader label="Loading examinations..." />
         ) : error ? (
@@ -264,13 +258,7 @@ export default function ManageExaminationsTab() {
                       <Badge tone={e.status === "active" ? "emerald" : "rose"}>{e.status}</Badge>
                     </td>
                     <td className="px-3 py-2.5">
-                      {e.approvalStatus === "pending" ? (
-                        <Badge tone="amber">⏳ Pending Admin</Badge>
-                      ) : e.approvalStatus === "rejected" ? (
-                        <Badge tone="rose">Rejected</Badge>
-                      ) : (
-                        <Badge tone="emerald">Approved</Badge>
-                      )}
+                      <Badge tone="emerald">Approved</Badge>
                     </td>
                     <td className="px-3 py-2.5">
                       <div className="flex justify-end gap-1.5">

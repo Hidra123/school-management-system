@@ -26,8 +26,11 @@ export const LOGBOOK_TOPIC_MAX = 300;
 export const LOGBOOK_SUBTOPIC_MAX = 300;
 export const LOGBOOK_CONCEPT_MAX = 2000;
 
-/** Rows on one printed A4 landscape page (same as the 19 lines of the paper format). */
-export const LOGBOOK_ROWS_PER_PAGE = 19;
+/**
+ * Row slots on one printed A4 landscape page. Each slot is 10.5 mm tall (the row height of the paper
+ * format), so 12 slots + title, school block and table header fit on one page.
+ */
+export const LOGBOOK_ROWS_PER_PAGE = 12;
 
 // ---------- Class name -> form number ----------
 

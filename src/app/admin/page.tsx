@@ -66,10 +66,9 @@ export default function AdminOverviewPage() {
       {/* Quick Actions */}
       <section className="mb-6 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">⚡ Quick Actions</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {[
             { label: "Add Teacher", icon: "👨‍🏫", href: "/admin/teachers", color: "bg-emerald-500 hover:bg-emerald-600" },
-            { label: "Approvals", icon: "✅", href: "/admin/admissions", color: "bg-indigo-500 hover:bg-indigo-600" },
             { label: "Monitor", icon: "📡", href: "/admin/monitor", color: "bg-violet-500 hover:bg-violet-600" },
             { label: "Settings", icon: "⚙️", href: "/admin/settings", color: "bg-slate-600 hover:bg-slate-700" },
           ].map((a) => (

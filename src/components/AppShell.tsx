@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import Sidebar from "@/components/Sidebar";
+import AcademicTabs from "@/components/AcademicTabs";
 import { Loader } from "@/components/ui";
 
 const PASSWORD_PAGE = "/profile";
@@ -11,6 +12,7 @@ const PASSWORD_PAGE = "/profile";
 export default function AppShell({ children, permission }: { children: ReactNode; permission?: string }) {
   const { user, loading, hasPerm } = useAuth();
   const pathname = usePathname();
+  const isAcademicMaster = user?.staffRole === "academic_master";
 
   // Members who still use the default password must change it before doing anything else.
   const forcePasswordChange = !!user && user.role === "member" && user.mustChangePassword;
@@ -71,6 +73,7 @@ export default function AppShell({ children, permission }: { children: ReactNode
       <Sidebar locked={forcePasswordChange} />
       <div className="lg:pl-64">
         <main className="w-full px-4 py-4 sm:px-6 lg:px-6 lg:py-6">
+          {isAcademicMaster && !forcePasswordChange && <AcademicTabs />}
           {children}
         </main>
       </div>

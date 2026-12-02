@@ -2,6 +2,8 @@
 // The SAME html + css string is used for the on-screen preview and for the print window,
 // so what you see is exactly what prints. Logos, names and signatures come from Admin Settings.
 
+import { documentHeaderLines } from "@/lib/documentHeader";
+
 export type ReportCardIdentity = {
   schoolName: string;
   councilName: string;
@@ -12,6 +14,10 @@ export type ReportCardIdentity = {
   academicSignatureData: string;
   logoLeftData: string;
   logoRightData: string;
+  // Document header lines from Admin Settings (optional: missing = default text).
+  headerLine1?: string;
+  headerLine2?: string;
+  headerLine3?: string;
 };
 
 export type ReportCardData = {
@@ -169,8 +175,7 @@ export function buildReportCardHtml(card: ReportCardData, identity: ReportCardId
     `<div class="rc-hd"><div class="rc-hd-top">` +
     `<div class="rc-logo-box">${imageTag(identity.logoLeftData)}</div>` +
     `<div class="rc-hd-txt">` +
-    `<div class="rc-m">THE PRIME MINISTER&#39;S OFFICE</div>` +
-    `<div class="rc-m">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</div>` +
+    documentHeaderLines(identity).map((line) => `<div class="rc-m">${e(line)}</div>`).join("") +
     (identity.councilName ? `<div class="rc-m">${e(identity.councilName)}</div>` : "") +
     `<div class="rc-sch">${e(identity.schoolName)}</div>` +
     (identity.motto ? `<div class="rc-mt">\u201C${e(identity.motto)}\u201D</div>` : "") +

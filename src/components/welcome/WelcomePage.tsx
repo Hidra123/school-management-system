@@ -15,9 +15,19 @@ const SLIDES = Array.from({ length: SLIDE_COUNT }, (_, i) => `/welcome/orsms-sli
 
 const QUOTES: [string, string][] = [
   ["Education is the most powerful weapon which you can use to change the world.", "Nelson Mandela"],
+  ["Education is not a privilege; it is a right.", "Mwl. Julius K. Nyerere"],
+  ["Education is not preparation for life; education is life itself.", "John Dewey"],
+  ["I never teach my pupils, I only attempt to provide the conditions in which they can learn.", "Albert Einstein"],
+  ["Tell me and I forget. Teach me and I remember. Involve me and I learn.", "Benjamin Franklin"],
+  [
+    "Education either functions as an instrument which is used to facilitate integration into the logic of the present system and bring about conformity, or it becomes the practice of freedom.",
+    "Paulo Freire",
+  ],
+  ["Educating the mind without educating the heart is no education at all.", "Aristotle"],
   ["The beautiful thing about learning is that no one can take it away from you.", "B. B. King"],
   ["Education is the key to unlock the golden door of freedom.", "George Washington Carver"],
 ];
+const QUOTE_MS = 7000;
 
 const NAV = [
   { href: "#home", label: "Home", icon: "fa-house" },
@@ -151,6 +161,8 @@ export default function WelcomePage() {
   const [slide, setSlide] = useState(0);
   const [slideTimer, setSlideTimer] = useState(0);
   const [quote, setQuote] = useState(0);
+  const [quoteTimer, setQuoteTimer] = useState(0);
+  const [quotePaused, setQuotePaused] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [counts, setCounts] = useState<Counts | null>(null);
@@ -172,7 +184,17 @@ export default function WelcomePage() {
     setSlideTimer((t) => t + 1);
   };
 
-  const shiftQuote = (step: number) => setQuote((q) => (q + step + QUOTES.length) % QUOTES.length);
+  // Auto-slide the quotes; hovering pauses, any manual change restarts the timer.
+  useEffect(() => {
+    if (quotePaused) return;
+    const id = setInterval(() => setQuote((q) => (q + 1) % QUOTES.length), QUOTE_MS);
+    return () => clearInterval(id);
+  }, [quoteTimer, quotePaused]);
+
+  const goQuote = (index: number) => {
+    setQuote((index + QUOTES.length) % QUOTES.length);
+    setQuoteTimer((t) => t + 1);
+  };
 
   // Smooth scrolling for the in-page menu (only while this page is open).
   useEffect(() => {
@@ -332,23 +354,59 @@ export default function WelcomePage() {
               </div>
             </section>
 
-            <section className="quote" id="quote">
+            <section
+              className="quote"
+              id="quote"
+              onMouseEnter={() => setQuotePaused(true)}
+              onMouseLeave={() => setQuotePaused(false)}
+            >
               <div className="quote-inner">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className="quote-avatar" src="/welcome/orsms-slide-6.webp" alt="African educator" />
                 <div className="quote-mark">“</div>
                 <div className="quote-copy">
-                  <p>“{QUOTES[quote][0]}”</p>
-                  <strong>— {QUOTES[quote][1]}</strong>
+                  <div className="qviewport" aria-live="polite">
+                    <div className="qtrack" style={{ transform: `translateX(-${quote * 100}%)` }}>
+                      {QUOTES.map(([text, author], i) => (
+                        <figure key={author} className="qslide" aria-hidden={i !== quote}>
+                          <p>“{text}”</p>
+                          <strong>— {author}</strong>
+                        </figure>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="qdots" role="tablist" aria-label="Choose quote">
+                    {QUOTES.map(([, author], i) => (
+                      <button
+                        key={author}
+                        type="button"
+                        role="tab"
+                        aria-selected={i === quote}
+                        aria-label={`Quote ${i + 1}: ${author}`}
+                        className={`qdot${i === quote ? " active" : ""}`}
+                        onClick={() => goQuote(i)}
+                      />
+                    ))}
+                  </div>
                 </div>
                 <div className="quote-arrows">
-                  <button type="button" aria-label="Previous quote" onClick={() => shiftQuote(-1)}>
+                  <span className="qcount">
+                    {String(quote + 1).padStart(2, "0")}
+                    <small> / {String(QUOTES.length).padStart(2, "0")}</small>
+                  </span>
+                  <button type="button" aria-label="Previous quote" onClick={() => goQuote(quote - 1)}>
                     <i className="fa-solid fa-chevron-left" />
                   </button>
-                  <button type="button" aria-label="Next quote" onClick={() => shiftQuote(1)}>
+                  <button type="button" aria-label="Next quote" onClick={() => goQuote(quote + 1)}>
                     <i className="fa-solid fa-chevron-right" />
                   </button>
                 </div>
+              </div>
+              <div className="qprogress">
+                <span
+                  key={`${quote}-${quoteTimer}`}
+                  style={{ animationDuration: `${QUOTE_MS}ms`, animationPlayState: quotePaused ? "paused" : "running" }}
+                />
               </div>
             </section>
 

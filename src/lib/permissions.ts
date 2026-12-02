@@ -33,6 +33,9 @@ export const ALL_PERMISSIONS = [
   { key: "exams.results", label: "Publish Results", group: "Examinations", icon: "📋" },
     { key: "behavior.manage", label: "Student Behaviour (Class Teacher)", group: "Examinations", icon: "🌟" },
 
+  // Exam Logistics & Cards (ID cards, exam numbers, ISAL, CAL, answer booklet, sitting plan)
+  { key: "examlogistics.manage", label: "Exam Logistics & Cards", group: "Examinations", icon: "🗂️" },
+
   // Grades / Scores
   { key: "grades.view", label: "View Scores", group: "Scores", icon: "📝" },
   { key: "grades.submit", label: "Submit Scores", group: "Scores", icon: "📝" },
@@ -96,6 +99,7 @@ export const ROLE_PRESETS = {
       "classes.view", "classes.manage", "subjects.view", "subjects.manage",
       "attendance.view", "attendance.manage", "attendance.trackall",
       "exams.view", "exams.manage", "exams.results",
+      "examlogistics.manage",
       "grades.view", "grades.submit", "grades.track", "grades.report",
       "timetable.view", "timetable.manage",
       "year.manage",

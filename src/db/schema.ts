@@ -526,6 +526,10 @@ export const appSettings = pgTable("app_settings", {
   admissionSeparator: varchar("admission_separator", { length: 1 }).notNull().default("-"),
   admissionDigits: integer("admission_digits").notNull().default(4),
   admissionStart: integer("admission_start").notNull().default(1),
+  // Document header lines printed at the top of official documents (Admin Settings).
+  headerLine1: text("header_line_1").notNull().default("THE UNITED REPUBLIC OF TANZANIA"),
+  headerLine2: text("header_line_2").notNull().default("PRIME MINISTER'S OFFICE"),
+  headerLine3: text("header_line_3").notNull().default("REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

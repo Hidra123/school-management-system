@@ -9,7 +9,8 @@ import { cls } from "@/lib/utils";
 export default function AcademicTabs() {
   const pathname = usePathname();
   const section = findAcademicSection(pathname);
-  if (!section) return null;
+  // A section with a single page (e.g. Exam Logistics) has its own tabs inside the page: no bar needed.
+  if (!section || section.tabs.length < 2) return null;
   const activeHref = activeAcademicTab(section, pathname);
 
   return (

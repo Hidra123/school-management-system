@@ -47,6 +47,46 @@
   --color-purple-950: #17234b;
 }
 
+/* ---------- U0: design tokens taken from the Welcome Page (ORSMS) ----------
+   New names only (brand-*), so no existing page changes. Use them as Tailwind classes,
+   e.g. bg-brand-navy, text-brand-blue, shadow-brand-header, rounded-brand, font-brand. */
+@theme {
+  --color-brand-navy: #061943;
+  --color-brand-blue: #075acb;
+  --color-brand-blue-light: #0c83e9;
+  --color-brand-violet: #790ce2;
+  --color-brand-gold: #f5df16;
+  --color-brand-ink: #0a1b49;
+  --shadow-brand-header: 0 4px 18px #05194722;
+  --shadow-brand-button: 0 7px 20px #1b0b7055;
+  --shadow-brand-gold: 0 5px 16px #071b4c3a;
+  --radius-brand: 15px;
+  --radius-brand-pill: 24px;
+}
+
+/* Fonts are loaded in layout.tsx (next/font) and exposed as --font-jakarta / --font-playfair.
+   They are NOT applied to the page yet: use font-brand (text) and font-display (headings) per element. */
+@theme inline {
+  --font-brand: var(--font-jakarta), "Plus Jakarta Sans", Arial, sans-serif;
+  --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
+}
+
+:root {
+  --brand-gradient: linear-gradient(105deg, #075cc9 0%, #082b84 50%, #810be7 100%);
+  --brand-gradient-button: linear-gradient(100deg, #7410e6, #0783e9);
+  --brand-gradient-gold: linear-gradient(90deg, #f8e51d, #ffb51c);
+}
+
+.bg-brand-gradient {
+  background-image: var(--brand-gradient);
+}
+.bg-brand-gradient-button {
+  background-image: var(--brand-gradient-button);
+}
+.bg-brand-gradient-gold {
+  background-image: var(--brand-gradient-gold);
+}
+
 .app-body {
   background-color: #edf3fa;
 }

@@ -33,6 +33,13 @@ export const ACADEMIC_SECTIONS: AcademicSection[] = [
     ],
   },
   {
+    key: "logistics",
+    label: "Exam Logistics",
+    icon: "🗂️",
+    defaultHref: "/exam-logistics",
+    tabs: [{ href: "/exam-logistics", label: "Exam Logistics & Cards", icon: "🗂️" }],
+  },
+  {
     key: "operations",
     label: "School Operations",
     icon: "📅",

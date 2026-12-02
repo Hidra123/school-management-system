@@ -146,6 +146,8 @@ export const students = pgTable(
     guardianPhone: varchar("guardian_phone", { length: 40 }).notNull().default(""),
     guardianAddress: varchar("guardian_address", { length: 200 }).notNull().default(""),
     enrollmentDate: date("enrollment_date", { mode: "string" }),
+    // Student photo for ID cards: small JPEG (about 300px) as a data URL, resized in the browser. '' = no photo.
+    photoData: text("photo_data").notNull().default(""),
   // Members (e.g. Academic Master) can admit students, but the admin approves them.
   admissionStatus: varchar("admission_status", { length: 12 }).notNull().default("approved"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

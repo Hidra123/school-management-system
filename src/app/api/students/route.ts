@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, studentSubjectMap, students, subjects } from "@/db/schema";
 import { nextAdmissionNumbers } from "@/lib/admissionNo";
@@ -108,6 +108,8 @@ export async function GET(req: Request) {
         guardianAddress: students.guardianAddress,
         enrollmentDate: students.enrollmentDate,
         createdAt: students.createdAt,
+        // true/false only: the photo itself is never sent in this list (it would make the page heavy).
+        hasPhoto: sql<boolean>`${students.photoData} <> ''`,
       })
       .from(students)
       .leftJoin(classes, eq(students.classId, classes.id))

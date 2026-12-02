@@ -1,24 +1,14 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
+import type { CSSProperties, ReactNode } from "react";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 
-// U0: brand fonts from the Welcome Page. They only define CSS variables (--font-jakarta,
-// --font-playfair); the page font does not change until a component uses font-brand / font-display.
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-  variable: "--font-jakarta",
-});
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  display: "swap",
-  variable: "--font-playfair",
-});
+// Brand fonts (Plus Jakarta Sans, Playfair Display) are loaded from Google Fonts with a normal <link>
+// (like the Welcome Page). next/font/google was removed because the Vercel build failed on it.
+// The two CSS variables below keep globals.css (--font-brand / --font-display) working.
+const FONT_LINK =
+  "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800" +
+  "&family=Playfair+Display:wght@700;800&display=swap";
 
 export const metadata: Metadata = {
   title: {
@@ -31,7 +21,21 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${playfair.variable}`}>
+    <html
+      lang="en"
+      style={
+        {
+          "--font-jakarta": '"Plus Jakarta Sans"',
+          "--font-playfair": '"Playfair Display"',
+        } as CSSProperties
+      }
+    >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link rel="stylesheet" href={FONT_LINK} />
+      </head>
       <body className="min-h-screen app-body text-slate-900 antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>

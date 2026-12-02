@@ -373,3 +373,74 @@ export function useActionState() {
 
   return { loading, done, run, reset };
 }
+
+
+/* ======================================================================
+   U0: Brand building blocks (Welcome Page look). Additive: nothing above changed.
+   Used by the redesigned pages (U1+). Tokens come from globals.css (brand-*).
+   ====================================================================== */
+
+export const btnBrand =
+  "inline-flex items-center justify-center gap-2 rounded-brand bg-brand-gradient-button px-5 py-2.5 text-sm font-extrabold text-white shadow-brand-button transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-brand-blue-light/40 disabled:cursor-not-allowed disabled:opacity-60";
+
+export const btnGold =
+  "inline-flex items-center justify-center gap-2 rounded-brand-pill bg-brand-gradient-gold px-5 py-2.5 text-sm font-extrabold text-brand-ink shadow-brand-gold transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-brand-gold/50 disabled:cursor-not-allowed disabled:opacity-60";
+
+/* ---------- Card ---------- */
+export function Card({
+  children,
+  className,
+  padded = true,
+}: {
+  children: ReactNode;
+  className?: string;
+  padded?: boolean;
+}) {
+  return (
+    <section
+      className={cls(
+        "rounded-2xl border border-slate-200/80 bg-white shadow-sm",
+        padded && "p-5",
+        className,
+      )}
+    >
+      {children}
+    </section>
+  );
+}
+
+/* ---------- SectionTitle ---------- */
+export function SectionTitle({ children, subtitle }: { children: ReactNode; subtitle?: string }) {
+  return (
+    <div className="mb-3">
+      <h2 className="font-display text-xl font-extrabold text-brand-navy">{children}</h2>
+      {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+    </div>
+  );
+}
+
+/* ---------- BrandPageHeader (gradient header like the Welcome Page) ---------- */
+export function BrandPageHeader({
+  icon,
+  title,
+  subtitle,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-gradient px-5 py-4 text-white shadow-brand-header">
+      <div className="flex items-center gap-3.5">
+        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 text-2xl">{icon}</div>
+        <div>
+          <h1 className="font-brand text-2xl font-extrabold tracking-tight">{title}</h1>
+          {subtitle && <p className="text-sm text-white/80">{subtitle}</p>}
+        </div>
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+}

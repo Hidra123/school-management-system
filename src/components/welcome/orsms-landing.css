@@ -87,7 +87,7 @@
 
 .orsms .slide-count{position:absolute;right:28px;bottom:14px;color:#fff;font-size:11px;font-weight:700;background:#061b4b88;padding:5px 10px;border-radius:20px}
 
-.orsms .quote{height:105px;background:linear-gradient(90deg,#f0f2ff,#fff 48%,#f0f2ff);display:flex;align-items:center;position:relative;overflow:hidden;border-bottom:1px solid #e9edfb}
+.orsms .quote{min-height:150px;padding:20px 0 24px;background:linear-gradient(90deg,#f0f2ff,#fff 48%,#f0f2ff);display:flex;align-items:center;position:relative;overflow:hidden;border-bottom:1px solid #e9edfb}
 
 .orsms .quote:before,.orsms .quote:after{content:"";position:absolute;top:0;bottom:0;width:145px;background:repeating-linear-gradient(45deg,#f0c51b 0 7px,#0a3e9b 7px 14px,#fff 14px 21px,#079b72 21px 28px);opacity:.9}
 
@@ -101,7 +101,7 @@
 
 .orsms .quote-mark{font-family:Georgia,serif;font-size:62px;line-height:.6;color:#6811d8;font-weight:bold}
 
-.orsms .quote-copy{flex:1}
+.orsms .quote-copy{flex:1;min-width:0}
 
 .orsms .quote-copy p{font-family:Georgia,serif;font-size:clamp(15px,1.4vw,20px);font-style:italic;font-weight:700;color:#10101b}
 
@@ -363,4 +363,29 @@
  .orsms .mobile-nav a{display:flex;align-items:center;gap:10px;padding:13px 6px;color:#fff;font-weight:800;font-size:14px;border-bottom:1px solid #ffffff22}
  .orsms .mobile-nav a:last-child{border-bottom:0}
  .orsms header{position:relative}
+}
+
+/* ---- Quotes: auto-sliding carousel ---- */
+.orsms .qviewport{overflow:hidden;width:100%}
+.orsms .qtrack{display:flex;transition:transform .8s cubic-bezier(.65,0,.25,1);will-change:transform}
+.orsms .qslide{flex:0 0 100%;min-width:0;padding-right:6px}
+.orsms .qslide p{min-height:2.6em;display:flex;align-items:center}
+.orsms .qdots{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+.orsms .qdot{width:8px;height:8px;border:0;border-radius:99px;background:#b9c4e6;transition:all .35s}
+.orsms .qdot:hover{background:#7a5bd6}
+.orsms .qdot.active{width:30px;background:linear-gradient(90deg,#7410e6,#0783e9)}
+.orsms .qcount{font-family:Georgia,serif;font-weight:800;font-size:22px;color:#4d0fba;min-width:62px;text-align:center}
+.orsms .qcount small{font-size:12px;color:#7d86a8;font-weight:700}
+.orsms .quote-arrows{align-items:center}
+.orsms .qprogress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#e3e8f8;z-index:2}
+.orsms .qprogress span{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#f5df16,#7410e6,#0783e9);animation:qprogress linear forwards}
+@keyframes qprogress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:720px){
+ .orsms .qslide p{min-height:0;font-size:14px}
+ .orsms .qdots{margin-top:8px}
+ .orsms .quote-arrows{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .orsms .qtrack{transition:none}
+ .orsms .qprogress span{animation:none;transform:scaleX(1)}
 }

@@ -21,6 +21,9 @@ function toPayload(row: SettingsRow) {
     academicMasterName: row.academicMasterName,
     headSignatureData: row.headSignatureData,
     academicSignatureData: row.academicSignatureData,
+    headerLine1: row.headerLine1,
+    headerLine2: row.headerLine2,
+    headerLine3: row.headerLine3,
     logoData: logos.left,
     logoLeftData: logos.left,
     logoRightData: logos.right,
@@ -33,6 +36,12 @@ function cleanSignature(value: unknown, fallback: string): string {
   if (value === "") return "";
   if (!value.startsWith("data:image/") || value.length > 700_000) return fallback;
   return value;
+}
+
+/** A document header line may be empty (it is then not printed); otherwise trimmed and limited. */
+function cleanHeaderLine(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  return value.trim().slice(0, 200);
 }
 
 /** School identity used by all printed reports. Anyone logged in may read it. */
@@ -93,6 +102,9 @@ export async function PUT(req: Request) {
           typeof body.academicMasterName === "string" ? body.academicMasterName.trim().slice(0, 160) : existing.academicMasterName,
         headSignatureData: cleanSignature(body.headSignatureData, existing.headSignatureData),
         academicSignatureData: cleanSignature(body.academicSignatureData, existing.academicSignatureData),
+        headerLine1: cleanHeaderLine(body.headerLine1, existing.headerLine1),
+        headerLine2: cleanHeaderLine(body.headerLine2, existing.headerLine2),
+        headerLine3: cleanHeaderLine(body.headerLine3, existing.headerLine3),
         logoData: logoDataToStore,
         updatedAt: new Date(),
       })

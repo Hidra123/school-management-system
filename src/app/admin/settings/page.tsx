@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { EmptyState, Field, Loader, PageHeader, btnPrimary, inputCls } from "@/components/ui";
+import { documentHeaderLines } from "@/lib/documentHeader";
 import { putJSON, useFetch } from "@/lib/utils";
 
 type SettingsData = {
@@ -13,6 +14,9 @@ type SettingsData = {
   academicMasterName: string;
   headSignatureData: string;
   academicSignatureData: string;
+  headerLine1: string;
+  headerLine2: string;
+  headerLine3: string;
   logoLeftData: string;
   logoRightData: string;
 };
@@ -27,6 +31,9 @@ const EMPTY: SettingsData = {
   academicMasterName: "",
   headSignatureData: "",
   academicSignatureData: "",
+  headerLine1: "",
+  headerLine2: "",
+  headerLine3: "",
   logoLeftData: "",
   logoRightData: "",
 };
@@ -36,8 +43,10 @@ export default function AdminSettingsPage() {
   const [form, setForm] = useState<SettingsData>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [savingNames, setSavingNames] = useState(false);
+  const [savingHeader, setSavingHeader] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [namesMsg, setNamesMsg] = useState<string | null>(null);
+  const [headerMsg, setHeaderMsg] = useState<string | null>(null);
   const leftFileRef = useRef<HTMLInputElement>(null);
   const rightFileRef = useRef<HTMLInputElement>(null);
   const headSignRef = useRef<HTMLInputElement>(null);
@@ -113,6 +122,24 @@ export default function AdminSettingsPage() {
       setNamesMsg(err instanceof Error ? err.message : "Failed to save.");
     } finally {
       setSavingNames(false);
+    }
+  }
+
+  async function saveHeader() {
+    setSavingHeader(true);
+    setHeaderMsg(null);
+    try {
+      await putJSON("/api/school-settings", {
+        headerLine1: form.headerLine1,
+        headerLine2: form.headerLine2,
+        headerLine3: form.headerLine3,
+      });
+      setHeaderMsg("✅ Document header saved — report cards and result sheets now use it.");
+      fetcher.refresh();
+    } catch (err) {
+      setHeaderMsg(err instanceof Error ? err.message : "Failed to save.");
+    } finally {
+      setSavingHeader(false);
     }
   }
 
@@ -223,6 +250,56 @@ export default function AdminSettingsPage() {
               <p className="text-xs text-slate-500">
                 Both logos appear on examination reports. The left logo is also used by the Teacher&apos;s Duty Report.
                 Images are resized automatically for print.
+              </p>
+            </div>
+          </section>
+
+          {/* Document Header */}
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+            <div className="bg-slate-900 px-5 py-3">
+              <p className="text-sm font-bold text-white">📜 Document Header</p>
+            </div>
+            <div className="space-y-4 p-5">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div className="space-y-4">
+                  {([
+                    { key: "headerLine1", label: "Header Line 1", placeholder: "e.g. THE UNITED REPUBLIC OF TANZANIA" },
+                    { key: "headerLine2", label: "Header Line 2", placeholder: "e.g. PRIME MINISTER'S OFFICE" },
+                    { key: "headerLine3", label: "Header Line 3", placeholder: "e.g. REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT" },
+                  ] as const).map(({ key, label, placeholder }) => (
+                    <Field key={key} label={label}>
+                      <input
+                        value={form[key]}
+                        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                        placeholder={placeholder}
+                        className={inputCls}
+                      />
+                    </Field>
+                  ))}
+                </div>
+                <div>
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Preview</p>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
+                    {documentHeaderLines(form).map((line, i) => (
+                      <p key={i} className="text-[11px] font-bold uppercase leading-tight tracking-wide text-blue-800">{line}</p>
+                    ))}
+                    {form.councilName && (
+                      <p className="text-[11px] font-bold uppercase leading-tight tracking-wide text-blue-800">{form.councilName}</p>
+                    )}
+                    <p className="mt-1 text-base font-extrabold uppercase leading-tight text-blue-800">{form.schoolName || "School name"}</p>
+                    <p className="mt-1 text-[10px] italic text-slate-400">Document title appears here</p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button onClick={saveHeader} disabled={savingHeader} className={btnPrimary}>
+                  {savingHeader ? "Saving..." : "💾 Save Document Header"}
+                </button>
+                {headerMsg && <p className="text-sm font-semibold text-emerald-700">{headerMsg}</p>}
+              </div>
+              <p className="text-xs text-slate-500">
+                These lines are printed at the top of official documents. Leave a line empty if you do not want it printed.
+                The council and school name from School Identity follow below them.
               </p>
             </div>
           </section>

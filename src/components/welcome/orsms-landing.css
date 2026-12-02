@@ -45,7 +45,7 @@
 
 .orsms .menu{display:none;background:transparent;border:0;color:#fff;font-size:24px}
 
-.orsms .hero{height:345px;position:relative;isolation:isolate;background:#08285f}
+.orsms .hero{height:480px;position:relative;isolation:isolate;background:#08285f}
 
 .orsms .slides,.orsms .slide{position:absolute;inset:0}
 
@@ -57,7 +57,7 @@
 
 .orsms .hero-content{height:100%;display:flex;align-items:center;position:relative;z-index:2}
 
-.orsms .hero-copy{max-width:650px;padding-left:4.2%;color:#fff}
+.orsms .hero-copy{max-width:780px;padding-left:4.2%;color:#fff}
 
 .orsms .hero h1{font-size:clamp(2.15rem,3.2vw,3.05rem);line-height:1.08;font-weight:800;letter-spacing:-1.3px;text-shadow:0 2px 8px #00143d55}
 
@@ -79,7 +79,7 @@
 
 .orsms .arrow.next{right:18px}
 
-.orsms .dots{position:absolute;z-index:4;bottom:15px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+.orsms .dots{position:absolute;z-index:4;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
 
 .orsms .dot{width:10px;height:10px;border:0;border-radius:50%;background:#ffffffd9;transition:.25s}
 
@@ -263,7 +263,7 @@
 
 .orsms .staff{padding:10px 13px;font-size:12px}
 
-.orsms .hero{height:440px}
+.orsms .hero{height:540px}
 
 .orsms .hero-copy{padding:0 8%;max-width:580px}
 

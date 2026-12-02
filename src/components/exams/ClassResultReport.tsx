@@ -2,6 +2,7 @@
 
 import { Fragment, type ReactNode } from "react";
 import { Badge } from "@/components/ui";
+import { documentHeaderLines } from "@/lib/documentHeader";
 import { cls } from "@/lib/utils";
 
 type Grade = "A" | "B" | "C" | "D" | "F";
@@ -81,7 +82,7 @@ function Panel({ title, children, center, className }: { title: string; children
   );
 }
 
-export default function ClassResultReport({ data, identity }: { data: ClassResultsData; identity: { schoolName: string; councilName: string; motto: string; logoLeftData: string; logoRightData: string } | null }) {
+export default function ClassResultReport({ data, identity }: { data: ClassResultsData; identity: { schoolName: string; councilName: string; motto: string; logoLeftData: string; logoRightData: string; headerLine1?: string; headerLine2?: string; headerLine3?: string } | null }) {
   const totalReg = data.attendance.F.reg + data.attendance.M.reg;
   const totalPre = data.attendance.F.pre + data.attendance.M.pre;
   const absF = data.attendance.F.reg - data.attendance.F.pre;
@@ -101,8 +102,9 @@ export default function ClassResultReport({ data, identity }: { data: ClassResul
           )}
         </div>
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase leading-tight tracking-wide text-blue-800 print:text-[9px]">THE PRIME MINISTER&apos;S OFFICE</p>
-          <p className="text-[10px] font-bold uppercase leading-tight tracking-wide text-blue-800 print:text-[9px]">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
+          {documentHeaderLines(identity).map((line, i) => (
+            <p key={i} className="text-[10px] font-bold uppercase leading-tight tracking-wide text-blue-800 print:text-[9px]">{line}</p>
+          ))}
           {identity?.councilName && <p className="text-[10px] font-bold uppercase leading-tight tracking-wide text-blue-800 print:text-[9px]">{identity.councilName}</p>}
           <p className="mt-0.5 text-lg font-extrabold uppercase leading-tight text-blue-800 print:text-base">{identity?.schoolName || "Loading school identity…"}</p>
           <h1 className="text-xs font-normal uppercase leading-tight text-slate-800 print:text-[10px]">CLASS EXAMINATION RESULTS</h1>

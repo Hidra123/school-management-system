@@ -17,6 +17,7 @@ import AppShell from "@/components/AppShell";
 import AdmissionNoSettingModal from "@/components/AdmissionNoSettingModal";
 import { useAuth } from "@/components/AuthProvider";
 import ImportStudentsModal from "@/components/ImportStudentsModal";
+import StudentPhotoModal from "@/components/StudentPhotoModal";
 import { cls, delJSON, postJSON, putJSON, shortDate, todayStr, useFetch } from "@/lib/utils";
 
 type Student = {
@@ -32,6 +33,7 @@ type Student = {
   guardianAddress: string;
   enrollmentDate: string | null;
   createdAt: string;
+  hasPhoto: boolean;
 };
 
 type ClassRow = { id: number; name: string; section: string };
@@ -54,6 +56,7 @@ export default function StudentsPage() {
   const [open, setOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [settingOpen, setSettingOpen] = useState(false);
+  const [photoFor, setPhotoFor] = useState<Student | null>(null);
   const { hasPerm } = useAuth();
   const [editing, setEditing] = useState<Student | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
@@ -228,6 +231,17 @@ export default function StudentsPage() {
                     <td className="px-4 py-3 text-slate-600">{shortDate(s.enrollmentDate)}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
+                        {hasPerm("students.edit") && (
+                          <button
+                            onClick={() => setPhotoFor(s)}
+                            title={s.hasPhoto ? "Change photo" : "Add photo"}
+                            className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition hover:bg-emerald-50 ${
+                              s.hasPhoto ? "text-emerald-600" : "text-slate-400"
+                            }`}
+                          >
+                            📷 {s.hasPhoto ? "Photo" : "Add photo"}
+                          </button>
+                        )}
                         <button
                           onClick={() => openEdit(s)}
                           className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-indigo-600 transition hover:bg-indigo-50"
@@ -353,6 +367,12 @@ export default function StudentsPage() {
       </Modal>
 
       <AdmissionNoSettingModal open={settingOpen} onClose={() => setSettingOpen(false)} />
+
+      <StudentPhotoModal
+        student={photoFor ? { id: photoFor.id, name: photoFor.name, hasPhoto: photoFor.hasPhoto } : null}
+        onClose={() => setPhotoFor(null)}
+        onSaved={() => refresh()}
+      />
 
       <ImportStudentsModal
         open={importOpen}

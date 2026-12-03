@@ -549,7 +549,7 @@ export const examNumbers = pgTable("exam_numbers", {
     .notNull()
     .unique()
     .references(() => students.id, { onDelete: "cascade" }),
-  examNumber: varchar("exam_number", { length: 40 }).notNull().unique(),
+  examNumber: varchar("exam_number", { length: 40 }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

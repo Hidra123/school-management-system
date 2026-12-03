@@ -1,10 +1,12 @@
 import { db } from "@/db";
-import { examNumbers } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { examNumbers, students } from "@/db/schema";
 import { ensureAppSettings } from "@/lib/approvals";
 import { sanitizeFormat, type AdmissionFormat } from "@/lib/admissionNo";
 
 /**
  * Examination numbers: one per student, the same for every examination (like a registration number).
+ * Every class is numbered on its own and starts again at the start number, so two classes can share a number.
  * Written like admission numbers, e.g. prefix "S6790", separator "-", 4 digits -> S6790-0001.
  * Order of numbering: all girls first (by name), then all boys (by name).
  */
@@ -45,16 +47,21 @@ export function sortForExamNumbers<T extends NumberableStudent>(list: readonly T
   });
 }
 
-/** Every examination number already saved (all classes). */
-export async function loadExistingExamNumbers(): Promise<string[]> {
-  const rows = await db.select({ no: examNumbers.examNumber }).from(examNumbers);
+/** Every examination number already saved for the students who are in this class now. */
+export async function loadExistingExamNumbers(classId: number): Promise<string[]> {
+  const rows = await db
+    .select({ no: examNumbers.examNumber })
+    .from(examNumbers)
+    .innerJoin(students, eq(students.id, examNumbers.studentId))
+    .where(eq(students.classId, classId));
   return rows.map((r) => r.no);
 }
 
 /**
- * Gives a new number to each student in the given order. Numbering continues after the highest
- * number that follows the current format (never below "Start from number"), and a number that is
- * already taken is skipped, so the same number is never given twice.
+ * Gives a new number to each student of ONE class, in the given order. "existing" must hold only
+ * the numbers already used in that same class: every class starts again at "Start from number"
+ * (e.g. 0001). Numbering continues after the highest number of that class (never below the start),
+ * and a number already taken in the class is skipped, so it is never given twice inside a class.
  */
 export function planExamNumbers(
   ordered: readonly NumberableStudent[],

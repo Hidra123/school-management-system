@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import AppShell from "@/components/AppShell";
+import StudentIdCardsTab from "@/components/exam-logistics/StudentIdCardsTab";
 import { BrandPageHeader, Card, EmptyState } from "@/components/ui";
 import { cls } from "@/lib/utils";
 
@@ -50,7 +51,11 @@ export default function ExamLogisticsPage() {
       </div>
 
       <Card>
-        <EmptyState icon={current.icon} title={`${current.label}: coming next`} message={current.blurb} />
+        {tab === "idcards" ? (
+          <StudentIdCardsTab />
+        ) : (
+          <EmptyState icon={current.icon} title={`${current.label}: coming next`} message={current.blurb} />
+        )}
       </Card>
     </AppShell>
   );

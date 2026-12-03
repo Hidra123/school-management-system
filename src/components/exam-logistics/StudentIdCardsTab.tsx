@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { EmptyState, Loader, btnPrimary, inputCls } from "@/components/ui";
+import IdCardSettingsPanel from "@/components/exam-logistics/IdCardSettingsPanel";
+import { EmptyState, Loader, btnGhost, btnPrimary, inputCls } from "@/components/ui";
 import { openExamLogisticsPrintWindow } from "@/lib/examLogisticsPrint";
 import { escapeHtml, type ReportCardIdentity } from "@/lib/reportCardTemplate";
 import { cls, useFetch } from "@/lib/utils";
@@ -72,6 +73,7 @@ export default function StudentIdCardsTab() {
   const [classId, setClassId] = useState("");
   const rosterFetch = useFetch<Roster>(classId ? `/api/exam-logistics/id-cards?classId=${classId}` : null);
   const [excluded, setExcluded] = useState<number[]>([]);
+  const [showSettings, setShowSettings] = useState(false);
 
   const identity = identityFetch.data ?? null;
   const year = baseFetch.data?.academicYear ?? String(new Date().getFullYear());
@@ -103,6 +105,7 @@ export default function StudentIdCardsTab() {
 
   return (
     <div className="space-y-4">
+      {showSettings && <IdCardSettingsPanel />}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">Class</span>
@@ -123,7 +126,10 @@ export default function StudentIdCardsTab() {
             ))}
           </select>
         </label>
-        <div className="flex items-end">
+        <div className="flex items-end gap-2">
+          <button onClick={() => setShowSettings((v) => !v)} className={btnGhost}>
+            ⚙️ ID Card Settings
+          </button>
           <button onClick={print} disabled={selected.length === 0} className={btnPrimary}>
             🖨️ Print {selected.length > 0 ? `${selected.length} card${selected.length === 1 ? "" : "s"}` : "cards"}
           </button>

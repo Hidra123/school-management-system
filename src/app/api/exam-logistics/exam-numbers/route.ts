@@ -115,7 +115,12 @@ export async function POST(req: Request) {
       const todo = sortForExamNumbers(people.filter((s) => !haveIds.has(s.id)));
       if (todo.length === 0) return 0;
 
-      const all = await tx.select({ no: examNumbers.examNumber }).from(examNumbers);
+      // Only this class's numbers count: every class starts again at the start number.
+      const all = await tx
+        .select({ no: examNumbers.examNumber })
+        .from(examNumbers)
+        .innerJoin(students, eq(students.id, examNumbers.studentId))
+        .where(eq(students.classId, classId));
       const plan = planExamNumbers(todo, format, all.map((r) => r.no));
       await tx.insert(examNumbers).values(plan.map((p) => ({ studentId: p.studentId, examNumber: p.examNumber })));
       return plan.length;

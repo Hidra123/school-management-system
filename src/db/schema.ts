@@ -528,11 +528,29 @@ export const appSettings = pgTable("app_settings", {
   admissionSeparator: varchar("admission_separator", { length: 1 }).notNull().default("-"),
   admissionDigits: integer("admission_digits").notNull().default(4),
   admissionStart: integer("admission_start").notNull().default(1),
+  // Examination number format (Exam Logistics -> Examination Numbers), e.g. S6790-0001.
+  examNoPrefix: varchar("exam_no_prefix", { length: 20 }).notNull().default(""),
+  examNoSeparator: varchar("exam_no_separator", { length: 1 }).notNull().default("-"),
+  examNoDigits: integer("exam_no_digits").notNull().default(4),
+  examNoStart: integer("exam_no_start").notNull().default(1),
   // Document header lines printed at the top of official documents (Admin Settings).
   headerLine1: text("header_line_1").notNull().default("THE UNITED REPUBLIC OF TANZANIA"),
   headerLine2: text("header_line_2").notNull().default("PRIME MINISTER'S OFFICE"),
   headerLine3: text("header_line_3").notNull().default("REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------- Examination Numbers ----------
+// One examination (registration) number per student, the same for every examination.
+// Numbers are unique. A student who leaves keeps a gap; new students continue after the highest number in use.
+export const examNumbers = pgTable("exam_numbers", {
+  id: serial("id").primaryKey(),
+  studentId: integer("student_id")
+    .notNull()
+    .unique()
+    .references(() => students.id, { onDelete: "cascade" }),
+  examNumber: varchar("exam_number", { length: 40 }).notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // ---------- Student–Subject Mapping (Optional Subjects) ----------

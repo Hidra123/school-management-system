@@ -8,6 +8,8 @@ export const MAX_ROOMS = 6;
 export const MAX_ROWS = 20;
 export const MAX_COLS = 20;
 export const DEFAULT_COLS = 5;
+/** A walking aisle after every this many columns (0 = no aisle). */
+export const DEFAULT_AISLE_EVERY = 2;
 
 export const DOOR_POSITIONS = ["front-left", "front-right", "back-left", "back-right"] as const;
 export const TABLE_POSITIONS = ["front-left", "front-center", "front-right"] as const;
@@ -26,7 +28,7 @@ export const TABLE_LABELS: Record<TablePosition, string> = {
   "front-right": "Front, right",
 };
 
-export type RoomConfig = { studentCount: number; rows: number; cols: number; door: DoorPosition; table: TablePosition };
+export type RoomConfig = { studentCount: number; rows: number; cols: number; aisleEvery: number; door: DoorPosition; table: TablePosition };
 export type Seat = { row: number; col: number; studentId: number };
 
 /** Sitting plans are for Form 2 and Form 4 only. */
@@ -60,10 +62,11 @@ export function validateRooms(rooms: readonly RoomConfig[], total: number): stri
   for (let i = 0; i < rooms.length; i++) {
     const r = rooms[i];
     const label = `Room ${i + 1}`;
-    if (![r.studentCount, r.rows, r.cols].every(isInt)) return `${label}: students, rows and columns must be whole numbers.`;
+    if (![r.studentCount, r.rows, r.cols, r.aisleEvery].every(isInt)) return `${label}: students, rows and columns must be whole numbers.`;
     if (r.studentCount < 1) return `${label}: needs at least 1 student.`;
     if (r.studentCount > MAX_PER_ROOM) return `${label}: a room holds at most ${MAX_PER_ROOM} students.`;
     if (r.rows < 1 || r.rows > MAX_ROWS || r.cols < 1 || r.cols > MAX_COLS) return `${label}: rows and columns must be from 1 to ${MAX_ROWS}.`;
+    if (r.aisleEvery < 0 || r.aisleEvery > MAX_COLS) return `${label}: the aisle must be after every 1 to ${MAX_COLS} columns, or none.`;
     if (r.rows * r.cols < r.studentCount) return `${label}: ${r.rows} rows x ${r.cols} columns gives ${r.rows * r.cols} seats, but it has ${r.studentCount} students.`;
     if (!(DOOR_POSITIONS as readonly string[]).includes(r.door)) return `${label}: choose the door position.`;
     if (!(TABLE_POSITIONS as readonly string[]).includes(r.table)) return `${label}: choose the invigilation table position.`;

@@ -5,6 +5,7 @@ import { sittingPlanRooms, sittingPlanSeats, sittingPlans } from "@/db/sittingPl
 import { dbErrorResponse } from "@/lib/apiError";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 import {
+  DEFAULT_AISLE_EVERY,
   DOOR_POSITIONS,
   MAX_PER_ROOM,
   TABLE_POSITIONS,
@@ -23,8 +24,8 @@ export const dynamic = "force-dynamic";
  * Sitting Plan (Exam Logistics). Permission: examlogistics.manage. Form 2 and Form 4 only; each class has its own plan.
  *   GET /api/exam-logistics/sitting-plan             -> { maxPerRoom, classes: [{ id, name, section, studentCount, numberedCount, hasPlan }] }
  *   GET /api/exam-logistics/sitting-plan?classId=5   -> same, plus { students: [{ id, name, gender, examNumber|null }],
- *                                                        saved: { updatedAt, rooms: [{ roomNo, studentCount, rows, cols, door, table, seats: [{ row, col, studentId }] }] } | null }
- *   PUT { classId, rooms: [{ studentCount, rows, cols, door, table }] }
+ *                                                        saved: { updatedAt, examTitle, district, centreNo, rooms: [{ roomNo, studentCount, rows, cols, aisleEvery, door, table, seats: [{ row, col, studentId }] }] } | null }
+ *   PUT { classId, examTitle?, district?, centreNo?, rooms: [{ studentCount, rows, cols, aisleEvery, door, table }] }
  *       -> checks the rooms, seats the students (examination number order, row by row) and replaces the class's saved plan
  */
 
@@ -38,6 +39,7 @@ function toRoomConfig(raw: unknown): RoomConfig | null {
     studentCount: Number(r.studentCount),
     rows: Number(r.rows),
     cols: Number(r.cols),
+    aisleEvery: r.aisleEvery === undefined ? DEFAULT_AISLE_EVERY : Number(r.aisleEvery),
     door: door as DoorPosition,
     table: table as TablePosition,
   };
@@ -89,7 +91,10 @@ export async function GET(req: Request) {
 
     let saved: {
       updatedAt: Date;
-      rooms: { roomNo: number; studentCount: number; rows: number; cols: number; door: string; table: string; seats: { row: number; col: number; studentId: number }[] }[];
+      examTitle: string;
+      district: string;
+      centreNo: string;
+      rooms: { roomNo: number; studentCount: number; rows: number; cols: number; aisleEvery: number; door: string; table: string; seats: { row: number; col: number; studentId: number }[] }[];
     } | null = null;
 
     const [plan] = await db.select().from(sittingPlans).where(eq(sittingPlans.classId, classId)).limit(1);
@@ -101,11 +106,15 @@ export async function GET(req: Request) {
           : [];
       saved = {
         updatedAt: plan.updatedAt,
+        examTitle: plan.examTitle,
+        district: plan.district,
+        centreNo: plan.centreNo,
         rooms: roomRows.map((r) => ({
           roomNo: r.roomNo,
           studentCount: r.studentCount,
           rows: r.rowsCount,
           cols: r.colsCount,
+          aisleEvery: r.aisleEvery,
           door: r.doorPosition,
           table: r.tablePosition,
           seats: seatRows.filter((s) => s.roomId === r.id).map((s) => ({ row: s.rowNo, col: s.colNo, studentId: s.studentId })),
@@ -124,7 +133,7 @@ export async function PUT(req: Request) {
   const err = requirePermission(user, "examlogistics.manage");
   if (err) return err;
 
-  const body = (await req.json().catch(() => null)) as { classId?: unknown; rooms?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { classId?: unknown; rooms?: unknown; examTitle?: unknown; district?: unknown; centreNo?: unknown } | null;
   const classId = Number(body?.classId);
   if (!body || !Number.isInteger(classId) || classId <= 0 || !Array.isArray(body.rooms)) {
     return Response.json({ error: "Invalid request data." }, { status: 400 });
@@ -135,6 +144,11 @@ export async function PUT(req: Request) {
     if (!r) return Response.json({ error: "Invalid room settings." }, { status: 400 });
     rooms.push(r);
   }
+
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const examTitle = text(body.examTitle, 150);
+  const district = text(body.district, 100);
+  const centreNo = text(body.centreNo, 30);
 
   try {
     const [cls] = await db.select({ id: classes.id, name: classes.name }).from(classes).where(eq(classes.id, classId)).limit(1);
@@ -161,12 +175,12 @@ export async function PUT(req: Request) {
     await db.transaction(async (tx) => {
       await tx.delete(sittingPlans).where(eq(sittingPlans.classId, classId)); // rooms and seats go with it
       await tx.delete(sittingPlanSeats).where(inArray(sittingPlanSeats.studentId, roster.map((s) => s.id)));
-      const [plan] = await tx.insert(sittingPlans).values({ classId }).returning({ id: sittingPlans.id });
+      const [plan] = await tx.insert(sittingPlans).values({ classId, examTitle, district, centreNo }).returning({ id: sittingPlans.id });
       for (let i = 0; i < rooms.length; i++) {
         const r = rooms[i];
         const [room] = await tx
           .insert(sittingPlanRooms)
-          .values({ planId: plan.id, roomNo: i + 1, studentCount: r.studentCount, rowsCount: r.rows, colsCount: r.cols, doorPosition: r.door, tablePosition: r.table })
+          .values({ planId: plan.id, roomNo: i + 1, studentCount: r.studentCount, rowsCount: r.rows, colsCount: r.cols, aisleEvery: r.aisleEvery, doorPosition: r.door, tablePosition: r.table })
           .returning({ id: sittingPlanRooms.id });
         if (seatsByRoom[i].length > 0) {
           await tx.insert(sittingPlanSeats).values(seatsByRoom[i].map((s) => ({ roomId: room.id, studentId: s.studentId, rowNo: s.row, colNo: s.col })));

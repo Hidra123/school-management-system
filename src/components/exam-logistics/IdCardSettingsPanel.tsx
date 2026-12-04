@@ -6,7 +6,7 @@ import { exampleRegNos, sanitizeRegFormat, type RegFormat } from "@/lib/idCardRu
 import { putJSON, useFetch } from "@/lib/utils";
 
 type ClassExpiry = { id: number; name: string; section: string; validityYears: number | null; expiryDate: string | null };
-type Payload = { format: RegFormat; classes: ClassExpiry[] };
+type Payload = { format: RegFormat; footerText: string; classes: ClassExpiry[] };
 type Msg = { text: string; ok: boolean } | null;
 type FormatEdit = { prefix?: string; separator?: string; includeYear?: boolean; digits?: string; start?: string };
 type RowEdit = { years?: string; date?: string };
@@ -26,6 +26,7 @@ function MessageLine({ msg }: { msg: Msg }) {
 export default function IdCardSettingsPanel() {
   const { data, loading, error, refresh } = useFetch<Payload>(API);
   const [edit, setEdit] = useState<FormatEdit>({});
+  const [footerEdit, setFooterEdit] = useState<string | null>(null);
   const [rowEdits, setRowEdits] = useState<Record<number, RowEdit>>({});
   const [busy, setBusy] = useState(false);
   const [fmtMsg, setFmtMsg] = useState<Msg>(null);
@@ -43,6 +44,7 @@ export default function IdCardSettingsPanel() {
     digits: edit.digits ?? String(base.digits),
     start: edit.start ?? String(base.start),
   };
+  const footerText = footerEdit ?? data.footerText;
   const clean = sanitizeRegFormat(form);
   const examples = exampleRegNos(clean, new Date().getFullYear());
 
@@ -50,9 +52,10 @@ export default function IdCardSettingsPanel() {
     setBusy(true);
     setFmtMsg(null);
     try {
-      await putJSON(API, { format: clean });
+      await putJSON(API, { format: clean, footerText });
       setEdit({});
-      setFmtMsg({ text: "✅ Registration Number format saved. It is used for new numbers; numbers already given do not change.", ok: true });
+      setFooterEdit(null);
+      setFmtMsg({ text: "✅ Saved. Registration Numbers already given do not change.", ok: true });
       refresh();
     } catch (e) {
       setFmtMsg({ text: e instanceof Error ? e.message : "Could not save.", ok: false });
@@ -123,8 +126,11 @@ export default function IdCardSettingsPanel() {
         <p className="text-xs text-slate-500">
           Looks like: <b className="text-slate-700">{examples.join(", ")}</b>. When the year is included, numbering starts again each year. Every number is unique.
         </p>
+        <Field label="Card footer slogan (bottom of the card)">
+          <input className={inputCls} value={footerText} maxLength={80} onChange={(e) => setFooterEdit(e.target.value)} />
+        </Field>
         <button onClick={saveFormat} disabled={busy} className={btnPrimary}>
-          Save format
+          Save format and slogan
         </button>
         <MessageLine msg={fmtMsg} />
       </div>

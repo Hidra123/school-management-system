@@ -3,6 +3,7 @@
 import { useState } from "react";
 import AppShell from "@/components/AppShell";
 import ExamNumbersTab from "@/components/exam-logistics/ExamNumbersTab";
+import SittingPlanTab from "@/components/exam-logistics/SittingPlanTab";
 import StudentIdCardsTab from "@/components/exam-logistics/StudentIdCardsTab";
 import { BrandPageHeader, Card, EmptyState } from "@/components/ui";
 import { cls } from "@/lib/utils";
@@ -56,6 +57,8 @@ export default function ExamLogisticsPage() {
           <StudentIdCardsTab />
         ) : tab === "examno" ? (
           <ExamNumbersTab />
+        ) : tab === "sitting" ? (
+          <SittingPlanTab />
         ) : (
           <EmptyState icon={current.icon} title={`${current.label}: coming next`} message={current.blurb} />
         )}

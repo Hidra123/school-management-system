@@ -10,6 +10,8 @@ export const idCardSettings = pgTable("id_card_settings", {
   regIncludeYear: boolean("reg_include_year").notNull().default(true),
   regDigits: integer("reg_digits").notNull().default(3),
   regStart: integer("reg_start").notNull().default(1),
+  // Slogan printed at the bottom of the card.
+  footerText: varchar("footer_text", { length: 80 }).notNull().default("Excellence in Education"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

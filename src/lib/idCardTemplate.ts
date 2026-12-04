@@ -34,6 +34,7 @@ export const ID_CARD_CSS = `
 .idc-lbl{font-size:2.3cqw;font-weight:800;color:#0b2f8a;}
 .idc-val{font-size:4.5cqw;font-weight:800;color:#111;}
 .idc-logo{width:100%;height:100%;object-fit:contain;}
+.idc-logoframe{align-items:center;justify-content:center;background:#fff;border:0.55cqw solid #ffd200;border-radius:50%;padding:1.3cqw;overflow:hidden;box-sizing:border-box;}
 .idc-photo{width:100%;height:100%;object-fit:cover;border-radius:1.6cqw;display:block;}
 .idc svg.idc-fit{width:100%;height:100%;display:block;}
 `;
@@ -123,7 +124,9 @@ export function idCardHtml(d: IdCardData, fluid = false): string {
   return (
     `<div class="idc${fluid ? " idc-fluid" : ""}">${backgroundSvg(d.gender)}` +
     // header
-    `<div class="idc-a" style="${box(48, 14, 250, 200)};align-items:center;justify-content:center">${d.logo ? `<img class="idc-logo" src="${e(d.logo)}" alt="" />` : ""}</div>` +
+    (d.logo
+      ? `<div class="idc-a idc-logoframe" style="${box(70, 12, 186, 186)}"><img class="idc-logo" src="${e(d.logo)}" alt="" /></div>`
+      : "") +
     `<div class="idc-a" style="${box(330, 22, 1170, 104)};align-items:center;justify-content:center"><div class="idc-t" style="font-size:${schoolSize}cqw;color:#fff;letter-spacing:-0.02em">${e(school)}</div></div>` +
     `<div class="idc-a" style="${box(518, 132, 708, 66)};align-items:center;justify-content:center"><div class="idc-t" style="font-size:3.6cqw;color:${BLUE}">STUDENT ID CARD</div></div>` +
     // photo

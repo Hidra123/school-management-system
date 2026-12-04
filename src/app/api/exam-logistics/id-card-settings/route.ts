@@ -4,28 +4,17 @@ import { classes } from "@/db/schema";
 import { idCardClassExpiry, idCardSettings } from "@/db/idCardSchema";
 import { dbErrorResponse } from "@/lib/apiError";
 import { getSessionUser, requirePermission } from "@/lib/auth";
-import { DEFAULT_REG_FORMAT, isValidIsoDate, sanitizeRegFormat, type RegFormat } from "@/lib/idCardRules";
+import { isValidIsoDate, sanitizeFooterText, sanitizeRegFormat } from "@/lib/idCardRules";
+import { loadIdCardSettings } from "@/lib/idCardSettings";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Student ID Card settings (Exam Logistics). Permission: examlogistics.manage.
- *   GET -> { format, classes: [{ id, name, section, validityYears, expiryDate }] }
- *   PUT { format: { prefix, separator, includeYear, digits, start } }          -> saves the Registration Number format
+ *   GET -> { format, footerText, classes: [{ id, name, section, validityYears, expiryDate }] }
+ *   PUT { format: { prefix, separator, includeYear, digits, start }, footerText? } -> saves the Registration Number format and footer slogan
  *   PUT { expiry: { classId, validityYears|null, expiryDate|null } }           -> saves one class's validity (both empty = remove)
  */
-
-async function loadFormat(): Promise<RegFormat> {
-  const [row] = await db.select().from(idCardSettings).where(eq(idCardSettings.id, 1)).limit(1);
-  if (!row) return DEFAULT_REG_FORMAT;
-  return sanitizeRegFormat({
-    prefix: row.regPrefix,
-    separator: row.regSeparator,
-    includeYear: row.regIncludeYear,
-    digits: row.regDigits,
-    start: row.regStart,
-  });
-}
 
 export async function GET() {
   const user = await getSessionUser();
@@ -33,7 +22,7 @@ export async function GET() {
   if (err) return err;
 
   try {
-    const format = await loadFormat();
+    const { format, footerText } = await loadIdCardSettings();
     const classRows = await db
       .select({
         id: classes.id,
@@ -45,7 +34,7 @@ export async function GET() {
       .from(classes)
       .leftJoin(idCardClassExpiry, eq(idCardClassExpiry.classId, classes.id))
       .orderBy(asc(classes.name), asc(classes.section));
-    return Response.json({ format, classes: classRows });
+    return Response.json({ format, footerText, classes: classRows });
   } catch (e) {
     return dbErrorResponse(e, "load ID card settings");
   }
@@ -62,7 +51,9 @@ export async function PUT(req: Request) {
   try {
     if (body.format && typeof body.format === "object") {
       const f = sanitizeRegFormat(body.format as Record<string, unknown>);
+      const footerText = sanitizeFooterText((body as { footerText?: unknown }).footerText);
       const values = {
+        footerText,
         regPrefix: f.prefix,
         regSeparator: f.separator,
         regIncludeYear: f.includeYear,

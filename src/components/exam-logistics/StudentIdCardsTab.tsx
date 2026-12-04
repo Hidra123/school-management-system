@@ -30,7 +30,7 @@ function toCardData(s: CardStudent, roster: Roster, identity: ReportCardIdentity
   const ex = computeExpiry(roster.expiry, s.enrollmentDate, new Date());
   return {
     schoolName: identity?.schoolName ?? "",
-    logo: identity?.logoLeftData || identity?.logoRightData || "",
+    logo: identity?.logoRightData || "",
     signature: identity?.headSignatureData ?? "",
     footerText: roster.footerText,
     name: s.name,

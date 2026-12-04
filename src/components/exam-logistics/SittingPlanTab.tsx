@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { EmptyState, Loader, btnGhost, btnPrimary, inputCls } from "@/components/ui";
-import { openExamLogisticsPrintWindow, examDocHeaderHtml } from "@/lib/examLogisticsPrint";
+import { openExamLogisticsPrintWindow } from "@/lib/examLogisticsPrint";
 import type { ReportCardIdentity } from "@/lib/reportCardTemplate";
 import {
+  DEFAULT_AISLE_EVERY,
   DEFAULT_COLS,
   DOOR_LABELS,
   DOOR_POSITIONS,
@@ -22,15 +23,16 @@ import {
   type RoomConfig,
   type TablePosition,
 } from "@/lib/sittingPlan";
-import { SITTING_PLAN_CSS, roomPlanHtml, type SeatCell } from "@/lib/sittingPlanTemplate";
+import { SITTING_PLAN_CSS, SITTING_PLAN_FOOTER_HTML, examSheetHeaderHtml, roomPlanHtml, type SeatCell } from "@/lib/sittingPlanTemplate";
 import { putJSON, useFetch } from "@/lib/utils";
 
 type ClassRow = { id: number; name: string; section: string; studentCount: number; numberedCount: number; hasPlan: boolean };
 type Student = { id: number; name: string; gender: "male" | "female"; examNumber: string | null };
-type SavedRoom = { roomNo: number; studentCount: number; rows: number; cols: number; door: string; table: string; seats: { row: number; col: number; studentId: number }[] };
+type SavedRoom = { roomNo: number; studentCount: number; rows: number; cols: number; aisleEvery: number; door: string; table: string; seats: { row: number; col: number; studentId: number }[] };
 type Base = { maxPerRoom: number; classes: ClassRow[] };
-type Roster = Base & { students: Student[]; saved: { updatedAt: string; rooms: SavedRoom[] } | null };
-type Draft = { count: string; rows: string; cols: string; door: DoorPosition; table: TablePosition };
+type Roster = Base & { students: Student[]; saved: { updatedAt: string; examTitle: string; district: string; centreNo: string; rooms: SavedRoom[] } | null };
+type Draft = { count: string; rows: string; cols: string; aisle: string; door: DoorPosition; table: TablePosition };
+type Meta = { title?: string; district?: string; centre?: string };
 type Msg = { text: string; ok: boolean } | null;
 
 const API = "/api/exam-logistics/sitting-plan";
@@ -40,6 +42,7 @@ function defaultDrafts(total: number, rooms: number): Draft[] {
     count: String(count),
     rows: String(defaultRows(count, DEFAULT_COLS)),
     cols: String(DEFAULT_COLS),
+    aisle: String(DEFAULT_AISLE_EVERY),
     door: "back-right",
     table: "front-center",
   }));
@@ -50,6 +53,7 @@ function savedToDrafts(saved: SavedRoom[]): Draft[] {
     count: String(r.studentCount),
     rows: String(r.rows),
     cols: String(r.cols),
+    aisle: String(r.aisleEvery ?? DEFAULT_AISLE_EVERY),
     door: (DOOR_POSITIONS as readonly string[]).includes(r.door) ? (r.door as DoorPosition) : "back-right",
     table: (TABLE_POSITIONS as readonly string[]).includes(r.table) ? (r.table as TablePosition) : "front-center",
   }));
@@ -62,6 +66,7 @@ export default function SittingPlanTab() {
   const [classId, setClassId] = useState("");
   const rosterFetch = useFetch<Roster>(classId ? `${API}?classId=${classId}` : null);
   const [draft, setDraft] = useState<Draft[] | null>(null);
+  const [metaDraft, setMetaDraft] = useState<Meta>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
 
@@ -73,8 +78,16 @@ export default function SittingPlanTab() {
   const className = cls ? (cls.section ? `${cls.name} (${cls.section})` : cls.name) : "";
 
   const drafts: Draft[] = draft ?? (roster?.saved ? savedToDrafts(roster.saved.rooms) : defaultDrafts(total, minRooms(total)));
-  const parsed: RoomConfig[] = drafts.map((d) => ({ studentCount: Number(d.count), rows: Number(d.rows), cols: Number(d.cols), door: d.door, table: d.table }));
+  const parsed: RoomConfig[] = drafts.map((d) => ({ studentCount: Number(d.count), rows: Number(d.rows), cols: Number(d.cols), aisleEvery: Number(d.aisle), door: d.door, table: d.table }));
   const problem = total === 0 ? null : validateRooms(parsed, total);
+
+  // Header fields. District starts from the council name (ROMBO DISTRICT COUNCIL -> ROMBO); everything can be typed over.
+  const councilDistrict = (identityFetch.data?.councilName ?? "").replace(/\s*(district\s+)?council\s*$/i, "").trim();
+  const examTitle = metaDraft.title ?? roster?.saved?.examTitle ?? "";
+  const district = metaDraft.district ?? (roster?.saved?.district || councilDistrict);
+  const centreNo = metaDraft.centre ?? roster?.saved?.centreNo ?? "";
+  const schoolName = identityFetch.data?.schoolName ?? "";
+  const headerHtml = examSheetHeaderHtml({ title: examTitle.trim(), schoolName, className, district: district.trim(), centreNo: centreNo.trim() });
 
   const seated = useMemo(() => {
     if (problem || unnumbered > 0 || total === 0) return null;
@@ -121,8 +134,9 @@ export default function SittingPlanTab() {
     setBusy(true);
     setMsg(null);
     try {
-      await putJSON(API, { classId: Number(classId), rooms: parsed });
+      await putJSON(API, { classId: Number(classId), examTitle: examTitle.trim(), district: district.trim(), centreNo: centreNo.trim(), rooms: parsed });
       setDraft(null);
+      setMetaDraft({});
       setMsg({ text: "✅ Sitting plan saved.", ok: true });
       rosterFetch.refresh();
       baseFetch.refresh();
@@ -134,12 +148,10 @@ export default function SittingPlanTab() {
   }
 
   function print() {
-    if (!seated) return;
-    const header = examDocHeaderHtml(identityFetch.data ?? null, `Sitting Plan: ${className}`);
+    if (!seated || !examTitle.trim()) return;
     const pages = seated.map(
       (cells, i) =>
-        `<div class="xl-page">${header}${roomPlanHtml({ className, roomNo: i + 1, totalRooms: seated.length, config: parsed[i], cells })}` +
-        `<div class="sp-sign"><span>Invigilator: ______________________________</span><span>Signature: ______________</span></div></div>`,
+        `<div class="xl-page">${headerHtml}${roomPlanHtml({ className, roomNo: i + 1, totalRooms: seated.length, config: parsed[i], cells })}${SITTING_PLAN_FOOTER_HTML}</div>`,
     );
     openExamLogisticsPrintWindow(pages.join(""), { title: `Sitting Plan ${className}`, orientation: "portrait", extraCss: SITTING_PLAN_CSS });
   }
@@ -159,6 +171,7 @@ export default function SittingPlanTab() {
             onChange={(e) => {
               setClassId(e.target.value);
               setDraft(null);
+              setMetaDraft({});
               setMsg(null);
             }}
           >
@@ -211,10 +224,31 @@ export default function SittingPlanTab() {
                 </p>
               )}
 
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-3">
+                <label className="block text-xs font-bold text-slate-500 sm:col-span-3">
+                  Examination name (printed at the top, type it)
+                  <input
+                    className={`${inputCls} mt-1`}
+                    value={examTitle}
+                    maxLength={150}
+                    placeholder="e.g. FORM TWO MOCK EXAMINATION 2026"
+                    onChange={(e) => setMetaDraft({ ...metaDraft, title: e.target.value })}
+                  />
+                </label>
+                <label className="block text-xs font-bold text-slate-500">
+                  District
+                  <input className={`${inputCls} mt-1`} value={district} maxLength={100} onChange={(e) => setMetaDraft({ ...metaDraft, district: e.target.value })} />
+                </label>
+                <label className="block text-xs font-bold text-slate-500">
+                  Centre No
+                  <input className={`${inputCls} mt-1`} value={centreNo} maxLength={30} placeholder="e.g. S6790" onChange={(e) => setMetaDraft({ ...metaDraft, centre: e.target.value })} />
+                </label>
+              </div>
+
               <div className="space-y-3">
                 {drafts.map((d, i) => (
-                  <div key={i} className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-6">
-                    <p className="col-span-2 text-sm font-extrabold text-slate-800 sm:col-span-6">Room {i + 1}</p>
+                  <div key={i} className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-4">
+                    <p className="col-span-2 text-sm font-extrabold text-slate-800 sm:col-span-4">Room {i + 1}</p>
                     <label className="block text-xs font-bold text-slate-500">
                       Students
                       <input className={`${inputCls} mt-1`} type="number" min={1} max={MAX_PER_ROOM} value={d.count} onChange={(e) => changeCount(i, e.target.value)} />
@@ -228,6 +262,17 @@ export default function SittingPlanTab() {
                       <input className={`${inputCls} mt-1`} type="number" min={1} max={20} value={d.cols} onChange={(e) => update(i, { cols: e.target.value })} />
                     </label>
                     <label className="block text-xs font-bold text-slate-500">
+                      Aisle after every
+                      <select className={`${inputCls} mt-1`} value={d.aisle} onChange={(e) => update(i, { aisle: e.target.value })}>
+                        <option value="0">No aisle</option>
+                        {[1, 2, 3, 4].map((n) => (
+                          <option key={n} value={n}>
+                            {n} column{n === 1 ? "" : "s"}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="col-span-2 block text-xs font-bold text-slate-500">
                       Door
                       <select className={`${inputCls} mt-1`} value={d.door} onChange={(e) => update(i, { door: e.target.value as DoorPosition })}>
                         {DOOR_POSITIONS.map((p) => (
@@ -258,15 +303,17 @@ export default function SittingPlanTab() {
                 <button onClick={save} disabled={!!problem || busy} className={btnPrimary}>
                   💾 {busy ? "Saving..." : "Save sitting plan"}
                 </button>
-                <button onClick={print} disabled={!seated} className={btnGhost}>
+                <button onClick={print} disabled={!seated || !examTitle.trim()} className={btnGhost}>
                   🖨️ Print
                 </button>
+                {!examTitle.trim() && <span className="self-center text-xs text-amber-700">Type the examination name to print.</span>}
                 {roster.saved && !draft && <span className="self-center text-xs text-slate-500">Showing the saved plan.</span>}
               </div>
 
               {seated && (
                 <div className="space-y-6">
                   <style>{SITTING_PLAN_CSS}</style>
+                  {examTitle.trim() && <div className="rounded-xl border border-slate-200 bg-white p-4" dangerouslySetInnerHTML={{ __html: headerHtml }} />}
                   {seated.map((cells, i) => (
                     <div
                       key={i}

@@ -60,3 +60,87 @@ export function isValidIsoDate(value: string): boolean {
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
+
+export const DEFAULT_FOOTER_TEXT = "Excellence in Education";
+
+/** Clean the footer slogan printed at the bottom of the card. */
+export function sanitizeFooterText(value: unknown): string {
+  return typeof value === "string" ? value.trim().slice(0, 80) : DEFAULT_FOOTER_TEXT;
+}
+
+/**
+ * Give Registration Numbers to students who have none. Every student gets the next free counter for
+ * their own "lead" (prefix + year), so MWSSS-2025-001 and MWSSS-2026-001 can both exist.
+ * "existing" = every Registration Number already used (all classes).
+ */
+export function planRegNumbers(
+  items: readonly { id: number; year: string }[],
+  f: RegFormat,
+  existing: readonly string[],
+): { id: number; registrationNo: string }[] {
+  const taken = new Set(existing);
+  const next = new Map<string, number>();
+  return items.map((it) => {
+    const lead = regLead(f, it.year);
+    let n = next.get(lead);
+    if (n === undefined) {
+      let max = 0;
+      for (const e of existing) {
+        if (!e.startsWith(lead)) continue;
+        const rest = e.slice(lead.length);
+        if (/^\d+$/.test(rest)) max = Math.max(max, Number(rest));
+      }
+      n = Math.max(f.start, max + 1);
+    }
+    let registrationNo = formatRegNo(f, it.year, n);
+    while (taken.has(registrationNo)) {
+      n += 1;
+      registrationNo = formatRegNo(f, it.year, n);
+    }
+    taken.add(registrationNo);
+    next.set(lead, n + 1);
+    return { id: it.id, registrationNo };
+  });
+}
+
+export type ExpiryConfig = { validityYears: number | null; expiryDate: string | null };
+
+function parseIso(value: string): Date {
+  return new Date(`${value}T00:00:00Z`);
+}
+
+function toIso(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/** YYYY-MM-DD -> DD/MM/YYYY ("" when empty or not a date). */
+export function fmtDmy(value: string | null | undefined): string {
+  const iso = (value ?? "").slice(0, 10);
+  if (!isValidIsoDate(iso)) return "";
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/**
+ * How long a card is valid. An exact expiry date wins; with only years, the card expires that many
+ * years after the enrollment date (or after today when the student has no enrollment date).
+ */
+export function computeExpiry(
+  cfg: ExpiryConfig | null,
+  enrollmentDate: string | null,
+  today: Date,
+): { years: number | null; until: string | null } {
+  if (!cfg) return { years: null, until: null };
+  const start = enrollmentDate && isValidIsoDate(enrollmentDate.slice(0, 10)) ? enrollmentDate.slice(0, 10) : toIso(today);
+  if (cfg.expiryDate) {
+    const ms = parseIso(cfg.expiryDate).getTime() - parseIso(start).getTime();
+    const years = cfg.validityYears ?? Math.max(1, Math.round(ms / (365.25 * 86_400_000)));
+    return { years, until: cfg.expiryDate };
+  }
+  if (cfg.validityYears) {
+    const d = parseIso(start);
+    d.setUTCFullYear(d.getUTCFullYear() + cfg.validityYears);
+    return { years: cfg.validityYears, until: toIso(d) };
+  }
+  return { years: null, until: null };
+}

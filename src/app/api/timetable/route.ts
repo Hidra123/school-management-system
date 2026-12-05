@@ -9,6 +9,7 @@ import {
   timetableSlots,
 } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
+import { getActiveYear } from "@/lib/activeYear";
 import { getSessionUser, hasPermission, requireAuth } from "@/lib/auth";
 import { getAssignedClassIds, getTeacherByUserId } from "@/lib/teachers";
 
@@ -34,7 +35,8 @@ export async function GET(req: Request) {
       );
     }
     const url = new URL(req.url);
-    const academicYear = url.searchParams.get("academicYear")?.trim() || "2026";
+    const activeYear = await getActiveYear();
+    const academicYear = url.searchParams.get("academicYear")?.trim() || activeYear;
 
     const isManager =
       user.role === "admin" ||
@@ -52,8 +54,8 @@ export async function GET(req: Request) {
       id: 1,
       councilName: "ROMBO DISTRICT COUNCIL",
       schoolName: "MANGI WINGIA SECONDARY SCHOOL",
-      academicYear: "2026",
-      title: "GENERAL TEACHING TIME TABLE: 2026",
+      academicYear: activeYear,
+      title: `GENERAL TEACHING TIME TABLE: ${activeYear}`,
       breakTime: "10:40 - 11:00",
       lunchTime: "13:00 - 13:30",
       assemblyTime: "14:50 - 15:00",

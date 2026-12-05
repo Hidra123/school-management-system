@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { timetableSettings } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
 import { getActiveYear } from "@/lib/activeYear";
+import { ensureAppSettings } from "@/lib/approvals";
 import { getSessionUser, hasPermission, requireAuth } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export async function PUT(req: Request) {
 
   try {
     const existing = await db.select().from(timetableSettings).limit(1);
+    const school = await ensureAppSettings();
     const academicYear =
       typeof body.academicYear === "string" && body.academicYear.trim()
         ? body.academicYear.trim()
@@ -38,11 +40,11 @@ export async function PUT(req: Request) {
       councilName:
         typeof body.councilName === "string" && body.councilName.trim()
           ? body.councilName.trim()
-          : "ROMBO DISTRICT COUNCIL",
+          : school.councilName,
       schoolName:
         typeof body.schoolName === "string" && body.schoolName.trim()
           ? body.schoolName.trim()
-          : "MANGI WINGIA SECONDARY SCHOOL",
+          : school.schoolName,
       academicYear,
       title:
         typeof body.title === "string" && body.title.trim()

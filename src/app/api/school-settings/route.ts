@@ -112,6 +112,15 @@ export async function PUT(req: Request) {
         { status: 400 },
       );
     }
+    // Default password for new staff accounts (Admin only; never sent back by this API).
+    let defaultPassword = existing.defaultPassword;
+    if (typeof body.defaultPassword === "string") {
+      const pw = body.defaultPassword.trim();
+      if (pw.length < 4 || pw.length > 100) {
+        return Response.json({ error: "The default password must be between 4 and 100 characters." }, { status: 400 });
+      }
+      defaultPassword = pw;
+    }
     const [updated] = await db
       .update(appSettings)
       .set({
@@ -135,6 +144,7 @@ export async function PUT(req: Request) {
         attendanceGoodPct,
         attendanceRiskPct,
         attendanceCriticalPct,
+        defaultPassword,
         updatedAt: new Date(),
       })
       .where(eq(appSettings.id, existing.id))

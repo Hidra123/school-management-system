@@ -48,6 +48,18 @@ const EMPTY: SettingsData = {
 
 const TERM_OPTIONS = ["Term 1", "Term 2", "Term 3"];
 
+type GradingResponse = {
+  year: string;
+  years: string[];
+  exists: boolean;
+  scale: {
+    gradeMins: { A: number; B: number; C: number; D: number };
+    divisionMax: { I: number; II: number; III: number; IV: number };
+    divisionBestSubjects: number;
+    coreKeywords: string;
+  };
+};
+
 export default function AdminSettingsPage() {
   const fetcher = useFetch<SettingsData>("/api/school-settings");
   const [form, setForm] = useState<SettingsData>(EMPTY);
@@ -64,6 +76,12 @@ export default function AdminSettingsPage() {
   const [defaultPw, setDefaultPw] = useState("");
   const [savingPw, setSavingPw] = useState(false);
   const [pwMsg, setPwMsg] = useState<string | null>(null);
+  // Grading & Division (one scale per academic year).
+  const [gYear, setGYear] = useState<string | null>(null);
+  const gradingFetch = useFetch<GradingResponse>(`/api/grading-scale${gYear ? `?year=${encodeURIComponent(gYear)}` : ""}`);
+  const [gForm, setGForm] = useState<GradingResponse["scale"] | null>(null);
+  const [savingGrading, setSavingGrading] = useState(false);
+  const [gradingMsg, setGradingMsg] = useState<string | null>(null);
   const leftFileRef = useRef<HTMLInputElement>(null);
   const rightFileRef = useRef<HTMLInputElement>(null);
   const headSignRef = useRef<HTMLInputElement>(null);
@@ -76,6 +94,10 @@ export default function AdminSettingsPage() {
   useEffect(() => {
     if (pwFetch.data) setDefaultPw(pwFetch.data.defaultPassword);
   }, [pwFetch.data]);
+
+  useEffect(() => {
+    if (gradingFetch.data) setGForm(gradingFetch.data.scale);
+  }, [gradingFetch.data]);
 
   /** Resize an uploaded image in the browser, then keep it in the form until Save. */
   function resizeImage(file: File, field: ImageField, maxW: number) {
@@ -180,6 +202,21 @@ export default function AdminSettingsPage() {
       setRulesMsg(err instanceof Error ? err.message : "Failed to save.");
     } finally {
       setSavingRules(false);
+    }
+  }
+
+  async function saveGrading() {
+    if (!gForm || !gradingFetch.data) return;
+    setSavingGrading(true);
+    setGradingMsg(null);
+    try {
+      await putJSON("/api/grading-scale", { year: gradingFetch.data.year, ...gForm });
+      setGradingMsg(`✅ Grading saved for ${gradingFetch.data.year}. New reports use it straight away.`);
+      gradingFetch.refresh();
+    } catch (err) {
+      setGradingMsg(err instanceof Error ? err.message : "Failed to save.");
+    } finally {
+      setSavingGrading(false);
     }
   }
 
@@ -385,6 +422,111 @@ export default function AdminSettingsPage() {
                 New staff accounts and password resets receive this password and must change it on first login.
                 Changing it here does <b>not</b> change the passwords of accounts that already exist. Only Admin can see it.
               </p>
+            </div>
+          </section>
+
+          {/* Grading & Division */}
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+            <div className="bg-slate-900 px-5 py-3">
+              <p className="text-sm font-bold text-white">🎓 Grading &amp; Division</p>
+            </div>
+            <div className="space-y-5 p-5">
+              {!gForm || !gradingFetch.data ? (
+                <p className="text-sm text-slate-500">{gradingFetch.error ?? "Loading..."}</p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <Field label="Academic Year">
+                      <select value={gradingFetch.data.year} onChange={(e) => setGYear(e.target.value)} className={inputCls}>
+                        {gradingFetch.data.years.map((y) => (
+                          <option key={y} value={y}>{y}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Best subjects counted">
+                      <input
+                        type="number"
+                        min={1}
+                        max={15}
+                        value={gForm.divisionBestSubjects}
+                        onChange={(e) => setGForm({ ...gForm, divisionBestSubjects: Number(e.target.value) })}
+                        className={inputCls}
+                      />
+                    </Field>
+                  </div>
+                  {!gradingFetch.data.exists && (
+                    <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                      {gradingFetch.data.year} has no grading saved yet. The values below are inherited; press Save to create it for this year.
+                    </p>
+                  )}
+
+                  <div>
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Grade starts at (score out of 100)</p>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+                      {(["A", "B", "C", "D"] as const).map((g) => (
+                        <Field key={g} label={`Grade ${g} from`}>
+                          <input
+                            type="number"
+                            min={1}
+                            max={100}
+                            value={gForm.gradeMins[g]}
+                            onChange={(e) => setGForm({ ...gForm, gradeMins: { ...gForm.gradeMins, [g]: Number(e.target.value) } })}
+                            className={inputCls}
+                          />
+                        </Field>
+                      ))}
+                      <Field label="Grade F">
+                        <input value={`below ${gForm.gradeMins.D}`} readOnly className={`${inputCls} bg-slate-50 text-slate-500`} />
+                      </Field>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                      Division: highest points for the best {gForm.divisionBestSubjects} subjects
+                    </p>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+                      {(["I", "II", "III", "IV"] as const).map((d) => (
+                        <Field key={d} label={`Division ${d} up to`}>
+                          <input
+                            type="number"
+                            min={1}
+                            value={gForm.divisionMax[d]}
+                            onChange={(e) => setGForm({ ...gForm, divisionMax: { ...gForm.divisionMax, [d]: Number(e.target.value) } })}
+                            className={inputCls}
+                          />
+                        </Field>
+                      ))}
+                      <Field label="Division 0">
+                        <input value={`above ${gForm.divisionMax.IV}`} readOnly className={`${inputCls} bg-slate-50 text-slate-500`} />
+                      </Field>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Field label="Core subjects (words in the subject name, separated by commas)">
+                      <input
+                        value={gForm.coreKeywords}
+                        onChange={(e) => setGForm({ ...gForm, coreKeywords: e.target.value })}
+                        placeholder="e.g. kiswahili, historia"
+                        className={inputCls}
+                      />
+                    </Field>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button onClick={saveGrading} disabled={savingGrading} className={btnPrimary}>
+                      {savingGrading ? "Saving..." : "💾 Save Grading"}
+                    </button>
+                    {gradingMsg && <p className="text-sm font-semibold text-emerald-700">{gradingMsg}</p>}
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Points: A = 1, B = 2, C = 3, D = 4, F = 5 (fixed). Division and Points use each student&apos;s best subjects (7 in NECTA);
+                    a student with fewer subjects is scaled up to that number. Each academic year keeps its own grading, so old results are not changed
+                    when you edit another year.
+                  </p>
+                </>
+              )}
             </div>
           </section>
 

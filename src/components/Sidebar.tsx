@@ -36,8 +36,8 @@ function ChevronIcon({ open }: { open: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       className={cls(
-        "transition-transform duration-200 text-slate-400 group-hover:text-blue-700",
-        open ? "rotate-90 text-indigo-400" : "rotate-0",
+        "transition-transform duration-200 text-indigo-300 group-hover:text-white",
+        open ? "rotate-90 text-amber-300" : "rotate-0",
       )}
     >
       <polyline points="9 18 15 12 9 6" />
@@ -126,8 +126,8 @@ function AccordionNav({ links, pathname }: { links: SidebarLink[]; pathname: str
             className={cls(
               "rounded-2xl transition-all duration-200 border",
               hasActiveChild
-                ? "border-blue-100 bg-blue-50/70 shadow-sm"
-                : "border-transparent bg-transparent hover:border-slate-200 hover:bg-white",
+                ? "border-white/15 bg-white/10 shadow-sm"
+                : "border-transparent bg-transparent hover:border-white/10 hover:bg-white/5",
             )}
           >
             {/* Accordion header button */}
@@ -135,10 +135,10 @@ function AccordionNav({ links, pathname }: { links: SidebarLink[]; pathname: str
               type="button"
               onClick={() => toggleGroup(group)}
               className={cls(
-                "group flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-bold transition rounded-xl select-none border-b-2 border-blue-200",
+                "group flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-bold transition rounded-xl select-none border-b border-white/10",
                 hasActiveChild
-                  ? "text-blue-900"
-                  : "text-slate-500 hover:text-slate-900",
+                  ? "text-white"
+                  : "text-indigo-200 hover:text-white",
               )}
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -150,8 +150,8 @@ function AccordionNav({ links, pathname }: { links: SidebarLink[]; pathname: str
                   className={cls(
                     "rounded-full px-1.5 py-0.2 text-[9.5px] font-extrabold",
                     hasActiveChild
-                      ? "bg-blue-700 text-white"
-                      : "bg-slate-100 text-slate-500 group-hover:text-slate-700",
+                      ? "bg-amber-400 text-indigo-950"
+                      : "bg-white/10 text-indigo-200 group-hover:text-white",
                   )}
                 >
                   {items.length}
@@ -175,8 +175,8 @@ function AccordionNav({ links, pathname }: { links: SidebarLink[]; pathname: str
                       className={cls(
                         "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition relative pl-3.5",
                         active
-                          ? "bg-gradient-to-r from-indigo-700 to-violet-700 text-white font-bold shadow-md shadow-blue-900/15"
-                          : "text-slate-600 hover:bg-blue-50 hover:text-blue-800",
+                          ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-bold shadow-lg shadow-black/25 ring-1 ring-white/20"
+                          : "text-indigo-100 hover:bg-white/10 hover:text-white",
                       )}
                     >
                       <span
@@ -210,7 +210,7 @@ function AccordionNav({ links, pathname }: { links: SidebarLink[]; pathname: str
                       )}
 
                       {active && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-white shadow-sm" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-300 shadow-sm" />
                       )}
                     </Link>
                   );
@@ -251,8 +251,8 @@ function AcademicNav({ pathname }: { pathname: string }) {
       className={cls(
         "group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition",
         l.active
-          ? "bg-gradient-to-r from-indigo-700 to-violet-700 font-bold text-white shadow-md shadow-blue-900/15"
-          : "text-slate-600 hover:bg-blue-50 hover:text-blue-800",
+          ? "bg-gradient-to-r from-indigo-500 to-violet-500 font-bold text-white shadow-lg shadow-black/25 ring-1 ring-white/20"
+          : "text-indigo-100 hover:bg-white/10 hover:text-white",
       )}
     >
       <span className="text-base">{l.icon}</span>
@@ -264,7 +264,7 @@ function AcademicNav({ pathname }: { pathname: string }) {
     <div className="flex flex-1 flex-col">
       <div className="space-y-1">{main.map(renderItem)}</div>
       <div className="flex-1" />
-      <div className="mt-3 border-t border-slate-200 pt-3">{renderItem(profile)}</div>
+      <div className="mt-3 border-t border-white/10 pt-3">{renderItem(profile)}</div>
     </div>
   );
 }
@@ -340,7 +340,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
   return (
     <>
       {/* Mobile Header */}
-      <header className="sticky top-0 z-40 border-b-2 border-blue-300 bg-indigo-700 text-white shadow-md backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-40 border-b-2 border-white/10 bg-[linear-gradient(180deg,#171b4d_0%,#241a5c_55%,#2d1b69_100%)] text-white shadow-md backdrop-blur lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3 px-1">
             <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-700 text-lg text-white shadow-md">
@@ -380,7 +380,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
                 className={cls(
                   "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition",
                   active
-                    ? "bg-blue-700 text-white shadow-sm"
+                    ? "bg-amber-400 text-indigo-950 shadow-sm"
                     : "bg-white/10 text-blue-50 hover:bg-white/20 hover:text-white",
                 )}
               >
@@ -398,36 +398,36 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
       </header>
 
       {/* Desktop Sidebar with Glassmorphism & Accordion Submenus */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r-2 border-blue-200 bg-white shadow-[4px_0_24px_rgba(31,65,130,0.06)] lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-white/10 bg-[linear-gradient(180deg,#171b4d_0%,#241a5c_55%,#2d1b69_100%)] shadow-[4px_0_30px_rgba(23,27,77,0.35)] lg:flex">
         {/* Brand Header */}
-        <div className="border-b-2 border-blue-200 px-5 pb-4 pt-6">
+        <div className="border-b border-white/10 px-5 pb-4 pt-6">
           <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-700 to-purple-700 text-xl text-white shadow-lg shadow-blue-900/15 ring-1 ring-blue-100">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-indigo-400 via-violet-500 to-purple-600 text-xl text-white shadow-lg shadow-black/30 ring-1 ring-white/25">
               🎓
             </div>
             <div className="leading-tight min-w-0">
-              <p className="flex items-center gap-1.5 truncate text-base font-black tracking-tight text-blue-800">
+              <p className="flex items-center gap-1.5 truncate text-base font-black tracking-tight text-white">
                 <span>{isAcademicMaster ? "Academic Panel" : "TSC-smstz"}</span>
               </p>
-              <p className="truncate text-[11px] font-bold text-slate-500">
+              <p className="truncate text-[11px] font-bold text-indigo-200">
                 {isAcademicMaster ? (schoolName ? `School SMS · ${schoolName}` : "School SMS") : roleLabel}
               </p>
             </div>
           </div>
 
           <div className="mt-3 flex items-center justify-between px-1">
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-600">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
               <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
               System Online
             </span>
-            <span className="text-[10px] font-mono text-slate-500 font-bold uppercase">
+            <span className="text-[10px] font-mono text-indigo-300 font-bold uppercase">
               v2.0
             </span>
           </div>
         </div>
 
         {/* Collapsible Accordion Navigation */}
-        <nav className="flex flex-1 flex-col overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-thumb-slate-200">
+        <nav className="flex flex-1 flex-col overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-thumb-white/20">
           {isAcademicMaster && !isAdmin && !locked ? (
             <AcademicNav pathname={pathname} />
           ) : (
@@ -436,17 +436,17 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
         </nav>
 
         {/* User Card & Logout Footer */}
-        <div className="border-t-2 border-blue-200 bg-white px-4 py-3.5">
+        <div className="border-t border-white/10 bg-black/20 px-4 py-3.5">
           {user && (
             <div className="flex items-center gap-3">
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-700 text-xs font-black text-white shadow-sm ring-1 ring-blue-100">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-700 text-xs font-black text-white shadow-sm ring-1 ring-white/25">
                 {user.name.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-black tracking-tight text-slate-900">
+                <p className="truncate text-xs font-black tracking-tight text-white">
                   {user.name}
                 </p>
-                <p className="truncate text-[10px] font-bold text-slate-500">
+                <p className="truncate text-[10px] font-bold text-indigo-200">
                   {isAdmin
                     ? "🛡️ Administrator"
                     : isAcademicMaster
@@ -457,7 +457,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
               <button
                 onClick={logout}
                 title="Logout of TSC-smstz"
-                className="rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                className="rounded-xl p-2 text-indigo-200 transition hover:bg-white/10 hover:text-white"
               >
                 <svg
                   width="17"

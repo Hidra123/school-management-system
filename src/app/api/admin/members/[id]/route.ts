@@ -26,6 +26,8 @@ export async function PUT(req: Request, ctx: Ctx) {
   if (typeof body.password === "string" && body.password.length >= 4) {
     values.password = await createPasswordHash(body.password);
     values.rawPassword = body.password;
+    // A password set by Admin is temporary: the person must choose their own at next sign-in.
+    values.mustChangePassword = true;
   }
   if (body.role === "admin" || body.role === "member") values.role = body.role;
   if (typeof body.active === "boolean") values.active = body.active;
@@ -65,7 +67,7 @@ export async function PUT(req: Request, ctx: Ctx) {
     email: u.email,
     role: u.role,
     active: u.active,
-    rawPassword: u.rawPassword,
+    rawPassword: u.mustChangePassword ? u.rawPassword : "",
     mustChangePassword: u.mustChangePassword,
     permissions: u.role === "admin" ? ["*"] : perms.map((p) => p.permission),
     createdAt: u.createdAt,

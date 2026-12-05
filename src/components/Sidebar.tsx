@@ -398,7 +398,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
       </header>
 
       {/* Desktop Sidebar with Glassmorphism & Accordion Submenus */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r-2 border-blue-200 bg-white shadow-[4px_0_24px_rgba(31,65,130,0.06)] lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r-2 border-blue-200 bg-white shadow-[4px_0_24px_rgba(31,65,130,0.06)] lg:flex">
         {/* Brand Header */}
         <div className="border-b-2 border-blue-200 px-5 pb-4 pt-6">
           <div className="flex items-center gap-3">

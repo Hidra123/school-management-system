@@ -32,10 +32,11 @@ type ClassRow = { id: number; name: string; section: string; studentCount: numbe
 type Student = { id: number; name: string; gender: "male" | "female"; examNumber: string | null };
 type SavedRoom = { roomNo: number; studentCount: number; colCounts: number[]; aisleEvery: number; door: string; table: string; seats: { row: number; col: number; studentId: number }[] };
 type Saved = { updatedAt: string; examTitle: string; examBoard: string; examName: string; district: string; centreNo: string; rooms: SavedRoom[] };
-type Base = { maxPerRoom: number; classes: ClassRow[] };
+type SubjectRow = { id: number; name: string; code: string };
+type Base = { maxPerRoom: number; classes: ClassRow[]; subjects: SubjectRow[] };
 type Roster = Base & { students: Student[]; saved: Saved | null };
 type Draft = { counts: string; aisle: string; door: DoorPosition; table: TablePosition };
-type Meta = { title?: string; board?: string; examName?: string; district?: string; centre?: string };
+type Meta = { title?: string; board?: string; examName?: string; district?: string; centre?: string; subjectId?: string; code?: string };
 type Msg = { text: string; ok: boolean } | null;
 
 const API = "/api/exam-logistics/sitting-plan";
@@ -99,8 +100,13 @@ export default function SittingPlanTab() {
   const district = metaDraft.district ?? (saved?.district || councilDistrict);
   const centreNo = metaDraft.centre ?? saved?.centreNo ?? "";
   const schoolName = identityFetch.data?.schoolName ?? "";
+  // Subject and its code are chosen for each paper that is printed (they are not saved with the plan).
+  const subjectList = baseFetch.data?.subjects ?? [];
+  const subjectId = metaDraft.subjectId ?? "";
+  const subject = subjectList.find((s) => String(s.id) === subjectId) ?? null;
+  const code = metaDraft.code ?? subject?.code ?? "";
   const headerFor = (roomNo: number) =>
-    examSheetHeaderHtml({ title: examTitle.trim(), schoolName, className, district: district.trim(), centreNo: centreNo.trim(), board: board.trim(), examName: examName.trim(), roomNo });
+    examSheetHeaderHtml({ title: examTitle.trim(), schoolName, className, district: district.trim(), centreNo: centreNo.trim(), board: board.trim(), examName: examName.trim(), subject: subject?.name ?? "", code: code.trim(), roomNo });
 
   const parsedKey = JSON.stringify(parsed);
   const seated = useMemo(() => {
@@ -156,7 +162,7 @@ export default function SittingPlanTab() {
         rooms: parsed,
       });
       setDraft(null);
-      setMetaDraft({});
+      setMetaDraft((m) => ({ subjectId: m.subjectId, code: m.code })); // the subject chosen for printing stays
       setMsg({ text: "✅ Sitting plan saved.", ok: true });
       rosterFetch.refresh();
       baseFetch.refresh();
@@ -236,7 +242,7 @@ export default function SittingPlanTab() {
           ) : (
             <>
               <p className="text-sm text-slate-600">
-                <b className="text-slate-800">{total} students</b> in {className}, seated by examination number. Numbers snake through the room: the first column runs down, the next one up, and so on. A room holds at most {MAX_PER_ROOM}. When a room is full, the next students go to the next room.
+                <b className="text-slate-800">{total} students</b> in {className}, seated by examination number. Each column is numbered from its top seat down, and the next column starts again at the top. A room holds at most {MAX_PER_ROOM}. When a room is full, the next students go to the next room.
               </p>
               {notInSaved > 0 && (
                 <p className="rounded-xl bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800">
@@ -274,6 +280,21 @@ export default function SittingPlanTab() {
                       </option>
                     ))}
                   </datalist>
+                </label>
+                <label className="block text-xs font-bold text-slate-500">
+                  Subject (for the paper you are printing)
+                  <select className={`${inputCls} mt-1`} value={subjectId} onChange={(e) => setMetaDraft({ ...metaDraft, subjectId: e.target.value, code: undefined })}>
+                    <option value="">Leave blank</option>
+                    {subjectList.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-xs font-bold text-slate-500">
+                  Code No (fills in from the subject)
+                  <input className={`${inputCls} mt-1`} value={code} maxLength={20} onChange={(e) => setMetaDraft({ ...metaDraft, code: e.target.value })} />
                 </label>
                 <label className="block text-xs font-bold text-slate-500">
                   District

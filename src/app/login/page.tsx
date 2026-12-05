@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
+import { useFetch } from "@/lib/utils";
 import { useAuth } from "@/components/AuthProvider";
 import AuthLoginForm from "@/components/auth/AuthLoginForm";
 
 export default function LoginPage() {
   const { user, loading: authLoading } = useAuth();
+  const brandFetch = useFetch<{ schoolName: string }>("/api/school-brand");
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -22,6 +24,9 @@ export default function LoginPage() {
           </div>
           <h1 className="text-3xl font-extrabold text-slate-900">ShuleHub</h1>
           <p className="mt-1 text-sm text-slate-500">School Management System</p>
+          {brandFetch.data?.schoolName && (
+            <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-400">{brandFetch.data.schoolName}</p>
+          )}
         </div>
 
         <AuthLoginForm />

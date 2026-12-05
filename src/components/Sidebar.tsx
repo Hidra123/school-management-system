@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
-import { ADMIN_SIDEBAR, MEMBER_SIDEBAR } from "@/lib/permissions";
+import { ADMIN_SIDEBAR, MEMBER_SIDEBAR, staffRoleLabel } from "@/lib/permissions";
 import { memberNavFor } from "@/lib/memberNav";
 import { cls, useFetch } from "@/lib/utils";
 import {
@@ -451,7 +451,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
                     ? "🛡️ Administrator"
                     : isAcademicMaster
                       ? "📘 Academic Master"
-                      : "👨‍🏫 Subject Teacher"}
+                      : (staffRoleLabel(user.staffRole) ?? "👤 Staff")}
                 </p>
               </div>
               <button

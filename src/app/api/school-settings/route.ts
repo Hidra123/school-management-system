@@ -27,7 +27,19 @@ function toPayload(row: SettingsRow) {
     logoData: logos.left,
     logoLeftData: logos.left,
     logoRightData: logos.right,
+    // Safe for everyone logged in (the default password is never sent from here).
+    currentTerm: row.currentTerm,
+    attendanceGoodPct: row.attendanceGoodPct,
+    attendanceRiskPct: row.attendanceRiskPct,
+    attendanceCriticalPct: row.attendanceCriticalPct,
   };
+}
+
+/** Whole number between 0 and 100, otherwise the fallback. */
+function cleanPct(value: unknown, fallback: number): number {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(n)));
 }
 
 /** A signature must be empty (removed) or a small image data URL. */
@@ -90,6 +102,16 @@ export async function PUT(req: Request) {
       : typeof body.logoData === "string"
         ? body.logoData
         : existing.logoData;
+    // Attendance levels must go high -> low: good > risk > critical.
+    const attendanceGoodPct = cleanPct(body.attendanceGoodPct, existing.attendanceGoodPct);
+    const attendanceRiskPct = cleanPct(body.attendanceRiskPct, existing.attendanceRiskPct);
+    const attendanceCriticalPct = cleanPct(body.attendanceCriticalPct, existing.attendanceCriticalPct);
+    if (!(attendanceGoodPct > attendanceRiskPct && attendanceRiskPct > attendanceCriticalPct)) {
+      return Response.json(
+        { error: "Attendance levels must go down: Good must be higher than At-risk, and At-risk higher than Critical." },
+        { status: 400 },
+      );
+    }
     const [updated] = await db
       .update(appSettings)
       .set({
@@ -106,6 +128,13 @@ export async function PUT(req: Request) {
         headerLine2: cleanHeaderLine(body.headerLine2, existing.headerLine2),
         headerLine3: cleanHeaderLine(body.headerLine3, existing.headerLine3),
         logoData: logoDataToStore,
+        currentTerm:
+          typeof body.currentTerm === "string" && body.currentTerm.trim()
+            ? body.currentTerm.trim().slice(0, 60)
+            : existing.currentTerm,
+        attendanceGoodPct,
+        attendanceRiskPct,
+        attendanceCriticalPct,
         updatedAt: new Date(),
       })
       .where(eq(appSettings.id, existing.id))

@@ -4,6 +4,7 @@ import { attendance, classes, students } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
 import { getSessionUser, requireAnyPermission } from "@/lib/auth";
 import { daysInMonth, rateStatus, ymd } from "@/lib/attendanceHelpers";
+import { loadAttendanceLevels } from "@/lib/attendanceLevelsServer";
 import { classAllowed, getTeacherScope } from "@/lib/teachers";
 
 export const dynamic = "force-dynamic";
@@ -113,6 +114,7 @@ export async function GET(req: Request) {
       else if (r.status === "late") bucket.late++;
     }
 
+    const levels = await loadAttendanceLevels();
     let totalRate = 0;
     let atRiskCount = 0;
     const perStudent = classStudents.map((s) => {
@@ -120,8 +122,8 @@ export async function GET(req: Request) {
       const effectiveDays = Math.ceil(b.sessions / 2);
       const rate = b.sessions > 0 ? Math.round(((b.present + b.late) / b.sessions) * 100) : 0;
       totalRate += rate;
-      if (rate < 75 && b.sessions > 0) atRiskCount++;
-      const { label } = rateStatus(rate);
+      if (rate < levels.riskPct && b.sessions > 0) atRiskCount++;
+      const { label } = rateStatus(rate, levels);
       return {
         id: s.id,
         name: s.name,
@@ -144,6 +146,7 @@ export async function GET(req: Request) {
       avgAttendance,
       daysRecorded,
       atRiskCount,
+      levels,
       totalStudents: classStudents.length,
       dailyOverview,
       perStudent,

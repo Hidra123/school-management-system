@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { classes, examNumbers, students } from "@/db/schema";
+import { classes, examNumbers, students, subjects } from "@/db/schema";
 import { sittingPlanRooms, sittingPlanSeats, sittingPlans } from "@/db/sittingPlanSchema";
 import { dbErrorResponse } from "@/lib/apiError";
 import { getSessionUser, requirePermission } from "@/lib/auth";
@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Sitting Plan (Exam Logistics). Permission: examlogistics.manage. Form 2 and Form 4 only; each class has its own plan.
- *   GET /api/exam-logistics/sitting-plan             -> { maxPerRoom, classes: [{ id, name, section, studentCount, numberedCount, hasPlan }] }
+ *   GET /api/exam-logistics/sitting-plan             -> { maxPerRoom, classes: [{ id, name, section, studentCount, numberedCount, hasPlan }], subjects: [{ id, name, code }] }
  *   GET /api/exam-logistics/sitting-plan?classId=5   -> same, plus { students: [{ id, name, gender, examNumber|null }],
  *                                                        saved: { updatedAt, examTitle, examBoard, examName, district, centreNo,
  *                                                                 rooms: [{ roomNo, studentCount, colCounts, aisleEvery, door, table, seats: [{ row, col, studentId }] }] } | null }
@@ -87,8 +87,9 @@ export async function GET(req: Request) {
     const planRows = await db.select({ classId: sittingPlans.classId }).from(sittingPlans);
     const withPlan = new Set(planRows.map((p) => p.classId));
     const classList = eligible.map((c) => ({ ...c, hasPlan: withPlan.has(c.id) }));
+    const subjectList = await db.select({ id: subjects.id, name: subjects.name, code: subjects.code }).from(subjects).orderBy(asc(subjects.name));
 
-    if (classId === null) return Response.json({ maxPerRoom: MAX_PER_ROOM, classes: classList });
+    if (classId === null) return Response.json({ maxPerRoom: MAX_PER_ROOM, classes: classList, subjects: subjectList });
 
     if (!eligible.some((c) => c.id === classId)) {
       return Response.json({ error: "Sitting plans are only for Form 2 and Form 4." }, { status: 404 });
@@ -137,7 +138,7 @@ export async function GET(req: Request) {
       };
     }
 
-    return Response.json({ maxPerRoom: MAX_PER_ROOM, classes: classList, students: roster, saved });
+    return Response.json({ maxPerRoom: MAX_PER_ROOM, classes: classList, subjects: subjectList, students: roster, saved });
   } catch (e) {
     return dbErrorResponse(e, "load sitting plan");
   }

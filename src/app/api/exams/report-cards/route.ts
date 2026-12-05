@@ -2,6 +2,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, exams, grades, studentBehaviors, students, subjects, teachers } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
+import { loadGradingScale } from "@/lib/gradingScaleServer";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 import { BEHAVIOR_CRITERIA, BEHAVIOR_LEVELS, mapToList, parseRatingsMap } from "@/lib/behavior";
 import { gradeRemark, pointsToDivision, scoreToGrade, scoreToPoint } from "@/lib/examGrading";
@@ -29,6 +30,7 @@ export async function GET(req: Request) {
     if (!cls) return Response.json({ error: "Class not found." }, { status: 404 });
     const [exam] = await db.select().from(exams).where(eq(exams.id, examId)).limit(1);
     if (!exam) return Response.json({ error: "Examination not found." }, { status: 404 });
+    const scale = await loadGradingScale(exam.academicYear);
 
     let classTeacherName = "";
     if (cls.classTeacherId !== null) {
@@ -65,13 +67,13 @@ export async function GET(req: Request) {
         const subjectRows = scoreRows
           .filter((r) => r.studentId === s.id)
           .map((r) => {
-            const grade = scoreToGrade(r.score);
-            return { subjectId: r.subjectId, subjectName: r.subjectName, score: r.score, grade, remark: gradeRemark(grade), points: scoreToPoint(r.score) };
+            const grade = scoreToGrade(r.score, scale);
+            return { subjectId: r.subjectId, subjectName: r.subjectName, score: r.score, grade, remark: gradeRemark(grade), points: scoreToPoint(r.score, scale) };
           });
         const total = subjectRows.reduce((sum, r) => sum + r.score, 0);
         const totalPoints = subjectRows.reduce((sum, r) => sum + r.points, 0);
         const average = subjectRows.length > 0 ? total / subjectRows.length : 0;
-        const overallGrade = scoreToGrade(average);
+        const overallGrade = scoreToGrade(average, scale);
         return {
           student: { id: s.id, name: s.name, gender: s.gender, admissionNo: s.admissionNo },
           className: cls.name,
@@ -85,7 +87,7 @@ export async function GET(req: Request) {
           average: Math.round(average * 100) / 100,
           overallGrade,
           overallRemark: gradeRemark(overallGrade),
-          division: pointsToDivision(totalPoints, subjectRows.length),
+          division: pointsToDivision(totalPoints, subjectRows.length, scale),
           position: 0,
           outOf: 0,
           behavior: behaviorByStudent.get(s.id) ?? null,

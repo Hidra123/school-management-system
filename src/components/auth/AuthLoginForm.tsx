@@ -17,7 +17,11 @@ export default function AuthLoginForm({ appearance = "standard" }: { appearance?
   const isAdmin = mode === "admin";
   const idLabel = isAdmin ? "Username" : "Check Number";
   const textTone = isGlass ? "text-white" : "text-slate-900";
-  const secondaryTone = isGlass ? "text-blue-100" : "text-slate-600";
+  const secondaryTone = isGlass ? "text-white/75" : "text-slate-600";
+  // Glass look: see-through fields with a soft white edge, gold focus ring.
+  const fieldCls = isGlass
+    ? "w-full rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm text-white shadow-inner shadow-black/10 outline-none transition placeholder:text-white/45 hover:border-white/40 focus:border-yellow-300/80 focus:bg-white/15 focus:ring-2 focus:ring-yellow-300/30 autofill:shadow-[inset_0_0_0_100px_rgba(255,255,255,0.12)] autofill:[-webkit-text-fill-color:white]"
+    : inputCls;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,11 +62,11 @@ export default function AuthLoginForm({ appearance = "standard" }: { appearance?
       className={cls(
         "rounded-2xl",
         isGlass
-          ? "border border-white/25 bg-white/10 p-6 shadow-2xl backdrop-blur-2xl sm:p-8"
+          ? "p-0" // the popup is the glass card; no second box inside it
           : "border border-blue-100 bg-white p-8 shadow-xl shadow-blue-900/10",
       )}
     >
-      <div className={cls("mb-6 grid grid-cols-2 gap-1 rounded-xl p-1", isGlass ? "bg-black/20" : "bg-blue-50")}>
+      <div className={cls("mb-6 grid grid-cols-2 gap-1 rounded-xl p-1", isGlass ? "border border-white/15 bg-white/10 backdrop-blur" : "bg-blue-50")}>
         {(["staff", "admin"] as Mode[]).map((currentMode) => (
           <button
             key={currentMode}
@@ -74,9 +78,11 @@ export default function AuthLoginForm({ appearance = "standard" }: { appearance?
             className={cls(
               "rounded-lg px-3 py-2 text-sm font-bold transition",
               mode === currentMode
-                ? "bg-blue-700 text-white shadow"
+                ? isGlass
+                  ? "bg-gradient-to-r from-yellow-300 to-amber-400 text-indigo-950 shadow-lg shadow-amber-500/30"
+                  : "bg-blue-700 text-white shadow"
                 : isGlass
-                  ? "text-blue-100 hover:bg-white/10 hover:text-white"
+                  ? "text-white/80 hover:bg-white/10 hover:text-white"
                   : "text-slate-600 hover:bg-white hover:text-blue-800",
             )}
           >
@@ -85,7 +91,7 @@ export default function AuthLoginForm({ appearance = "standard" }: { appearance?
         ))}
       </div>
 
-      <h2 className={cls("mb-1 text-xl font-bold", textTone)}>
+      <h2 className={cls("mb-1 font-bold", isGlass ? "text-2xl tracking-tight" : "text-xl", textTone)}>
         {isAdmin ? "Administrator sign in" : "Sign in to your account"}
       </h2>
       <p className={cls("mb-6 text-xs", secondaryTone)}>
@@ -95,14 +101,14 @@ export default function AuthLoginForm({ appearance = "standard" }: { appearance?
       </p>
 
       {error && (
-        <div className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
+        <div className={cls("mb-4 rounded-xl px-4 py-3 text-sm font-semibold ring-1 ring-inset", isGlass ? "bg-rose-500/20 text-rose-50 ring-rose-300/40 backdrop-blur" : "bg-rose-50 text-rose-700 ring-rose-200")}>
           {error}
         </div>
       )}
 
       <div className="space-y-4">
         <div>
-          <label htmlFor="login-username" className={cls("mb-1.5 block text-sm font-medium", isGlass ? "text-white" : "text-slate-700")}>
+          <label htmlFor="login-username" className={cls("mb-1.5 block text-sm font-medium", isGlass ? "text-white/90" : "text-slate-700")}>
             {idLabel}
           </label>
           <input
@@ -113,30 +119,38 @@ export default function AuthLoginForm({ appearance = "standard" }: { appearance?
             placeholder={isAdmin ? "Enter your username" : "Enter your check number"}
             required
             autoComplete="username"
-            className={inputCls}
+            className={fieldCls}
           />
         </div>
         <div>
-          <label htmlFor="login-password" className={cls("mb-1.5 block text-sm font-medium", isGlass ? "text-white" : "text-slate-700")}>
+          <label htmlFor="login-password" className={cls("mb-1.5 block text-sm font-medium", isGlass ? "text-white/90" : "text-slate-700")}>
             Password
           </label>
-          <PasswordInput
-            value={password}
-            onChange={setPassword}
-            placeholder="••••••••"
-            autoComplete="current-password"
-          />
+          <div className={isGlass ? "[&_button]:text-white/70 [&_button:hover]:bg-white/15 [&_button:hover]:text-white" : undefined}>
+            <PasswordInput
+              value={password}
+              onChange={setPassword}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              className={fieldCls}
+            />
+          </div>
         </div>
       </div>
 
       <button
         type="submit"
         disabled={loading}
-        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-70"
+        className={cls(
+          "mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-70",
+          isGlass
+            ? "bg-gradient-to-r from-yellow-300 via-amber-300 to-yellow-400 py-3 font-extrabold text-indigo-950 shadow-lg shadow-amber-400/30 hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 active:scale-[0.99]"
+            : "bg-blue-700 py-2.5 text-white shadow-sm hover:bg-blue-800",
+        )}
       >
         {loading ? (
           <>
-            <Spinner size={16} className="text-white" /> Signing in...
+            <Spinner size={16} className={isGlass ? "text-indigo-950" : "text-white"} /> Signing in...
           </>
         ) : (
           "Sign In"

@@ -431,10 +431,6 @@ export default function WelcomePage() {
                     <b>Results &amp;<br />Reports</b>
                   </article>
                   <article className="feature">
-                    <i className="fa-solid fa-sack-dollar" />
-                    <b>Fee Management</b>
-                  </article>
-                  <article className="feature">
                     <i className="fa-solid fa-comments" />
                     <b>School<br />Communication</b>
                   </article>

@@ -59,6 +59,11 @@ export default function AdminSettingsPage() {
   const [headerMsg, setHeaderMsg] = useState<string | null>(null);
   const [savingRules, setSavingRules] = useState(false);
   const [rulesMsg, setRulesMsg] = useState<string | null>(null);
+  // Default password for new staff (Admin only; loaded from its own admin-only endpoint).
+  const pwFetch = useFetch<{ defaultPassword: string }>("/api/admin/default-password");
+  const [defaultPw, setDefaultPw] = useState("");
+  const [savingPw, setSavingPw] = useState(false);
+  const [pwMsg, setPwMsg] = useState<string | null>(null);
   const leftFileRef = useRef<HTMLInputElement>(null);
   const rightFileRef = useRef<HTMLInputElement>(null);
   const headSignRef = useRef<HTMLInputElement>(null);
@@ -67,6 +72,10 @@ export default function AdminSettingsPage() {
   useEffect(() => {
     if (fetcher.data) setForm({ ...EMPTY, ...fetcher.data });
   }, [fetcher.data]);
+
+  useEffect(() => {
+    if (pwFetch.data) setDefaultPw(pwFetch.data.defaultPassword);
+  }, [pwFetch.data]);
 
   /** Resize an uploaded image in the browser, then keep it in the form until Save. */
   function resizeImage(file: File, field: ImageField, maxW: number) {
@@ -171,6 +180,20 @@ export default function AdminSettingsPage() {
       setRulesMsg(err instanceof Error ? err.message : "Failed to save.");
     } finally {
       setSavingRules(false);
+    }
+  }
+
+  async function saveDefaultPassword() {
+    setSavingPw(true);
+    setPwMsg(null);
+    try {
+      await putJSON("/api/school-settings", { defaultPassword: defaultPw });
+      setPwMsg("✅ Default password saved. It applies to new accounts and password resets from now on.");
+      pwFetch.refresh();
+    } catch (err) {
+      setPwMsg(err instanceof Error ? err.message : "Failed to save.");
+    } finally {
+      setSavingPw(false);
     }
   }
 
@@ -330,6 +353,37 @@ export default function AdminSettingsPage() {
                 The current term is used as the default in Grades. Attendance: at or above <b>Good</b> is excellent,
                 below <b>At-risk</b> students are flagged, and below <b>Critical</b> is shown in red. The three numbers
                 must go down (for example 90, 75, 60).
+              </p>
+            </div>
+          </section>
+
+          {/* Default password for new staff */}
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+            <div className="bg-slate-900 px-5 py-3">
+              <p className="text-sm font-bold text-white">🔑 Default Password for New Staff</p>
+            </div>
+            <div className="space-y-4 p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Default Password (4–100 characters)">
+                  <input
+                    type="text"
+                    value={defaultPw}
+                    onChange={(e) => setDefaultPw(e.target.value)}
+                    minLength={4}
+                    maxLength={100}
+                    className={inputCls}
+                  />
+                </Field>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button onClick={saveDefaultPassword} disabled={savingPw || defaultPw.trim().length < 4} className={btnPrimary}>
+                  {savingPw ? "Saving..." : "💾 Save Default Password"}
+                </button>
+                {pwMsg && <p className="text-sm font-semibold text-emerald-700">{pwMsg}</p>}
+              </div>
+              <p className="text-xs text-slate-500">
+                New staff accounts and password resets receive this password and must change it on first login.
+                Changing it here does <b>not</b> change the passwords of accounts that already exist. Only Admin can see it.
               </p>
             </div>
           </section>

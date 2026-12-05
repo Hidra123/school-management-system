@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Badge, EmptyState, Loader, inputCls } from "@/components/ui";
-import { MONTH_NAMES, currentYearMonth } from "@/lib/attendanceHelpers";
+import { DEFAULT_ATTENDANCE_LEVELS, MONTH_NAMES, currentYearMonth, type AttendanceLevels } from "@/lib/attendanceHelpers";
 import { cls, useFetch } from "@/lib/utils";
 
 type ClassRow = { id: number; name: string; section: string };
@@ -17,7 +17,7 @@ type AtRiskStudent = {
   rate: number;
   riskLevel: "Critical" | "At Risk" | "Needs Attention" | "Good";
 };
-type AtRiskData = { month: number; year: number; totalStudents: number; flaggedCount: number; students: AtRiskStudent[] };
+type AtRiskData = { month: number; year: number; totalStudents: number; flaggedCount: number; students: AtRiskStudent[]; levels?: AttendanceLevels };
 
 type AnnualClassRow = { classId: number; className: string; daysRecorded: number; rate: number };
 type AnnualData = { year: number; classes: AnnualClassRow[] };
@@ -58,6 +58,7 @@ export default function AtRiskStudentsTab({ classes }: { classes: ClassRow[] }) 
   const [annualYear, setAnnualYear] = useState(String(now.year));
   const [annualLoadedUrl, setAnnualLoadedUrl] = useState<string | null>(null);
   const annualFetch = useFetch<AnnualData>(annualLoadedUrl);
+  const lv = data?.levels ?? DEFAULT_ATTENDANCE_LEVELS;
 
   return (
     <div className="space-y-6">
@@ -65,7 +66,7 @@ export default function AtRiskStudentsTab({ classes }: { classes: ClassRow[] }) 
         <span className="text-2xl">⚠️</span>
         <div>
           <p className="font-bold">Students at Academic Risk Due to Poor Attendance</p>
-          <p className="mt-0.5 text-sm">Students with attendance below 75% are flagged. These students require immediate follow-up from their Class Teacher and parents.</p>
+          <p className="mt-0.5 text-sm">Students with attendance below {lv.riskPct}% are flagged. These students require immediate follow-up from their Class Teacher and parents.</p>
         </div>
       </div>
 
@@ -107,10 +108,10 @@ export default function AtRiskStudentsTab({ classes }: { classes: ClassRow[] }) 
         </div>
 
         <div className="flex flex-wrap items-center gap-4 border-b border-slate-100 px-5 py-2.5 text-[11px] font-semibold text-slate-500">
-          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Critical (&lt;50%)</span>
-          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> At Risk (50-74%)</span>
-          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-sky-500" /> Needs Attention (75-84%)</span>
-          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Good (&ge;85%)</span>
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Critical (&lt;{lv.criticalPct}%)</span>
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> At Risk ({lv.criticalPct}-{lv.riskPct - 1}%)</span>
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-sky-500" /> Needs Attention ({lv.riskPct}-{lv.goodPct - 1}%)</span>
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Good (&ge;{lv.goodPct}%)</span>
         </div>
 
         {!loadedUrl ? (

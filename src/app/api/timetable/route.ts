@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
 import { getActiveYear } from "@/lib/activeYear";
+import { ensureAppSettings } from "@/lib/approvals";
 import { getSessionUser, hasPermission, requireAuth } from "@/lib/auth";
 import { getAssignedClassIds, getTeacherByUserId } from "@/lib/teachers";
 
@@ -50,10 +51,11 @@ export async function GET(req: Request) {
 
     // 1. Settings (fallback defaults if table is empty)
     const settingsList = await db.select().from(timetableSettings).limit(1);
+    const school = await ensureAppSettings();
     const settings = settingsList[0] ?? {
       id: 1,
-      councilName: "ROMBO DISTRICT COUNCIL",
-      schoolName: "MANGI WINGIA SECONDARY SCHOOL",
+      councilName: school.councilName,
+      schoolName: school.schoolName,
       academicYear: activeYear,
       title: `GENERAL TEACHING TIME TABLE: ${activeYear}`,
       breakTime: "10:40 - 11:00",

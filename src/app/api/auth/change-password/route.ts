@@ -37,8 +37,8 @@ export async function POST(req: Request) {
     .update(users)
     .set({
       password: await createPasswordHash(newPassword),
-      // Admin can still see/remind the member of their password
-      rawPassword: newPassword,
+      // A password the person chose themselves is never stored in readable form.
+      rawPassword: "",
       mustChangePassword: false,
     })
     .where(eq(users.id, userId));

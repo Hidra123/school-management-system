@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { subjects, teacherSubjectClasses, timetableSlots } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
+import { getActiveYear } from "@/lib/activeYear";
 import { getSessionUser, hasPermission, requireAuth } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export async function PUT(req: Request) {
   const academicYear =
     typeof body.academicYear === "string" && body.academicYear.trim()
       ? body.academicYear.trim()
-      : "2026";
+      : await getActiveYear();
 
   if (
     !Number.isInteger(dayOfWeek) ||
@@ -139,7 +140,7 @@ export async function DELETE(req: Request) {
   const dayOfWeek = Number(url.searchParams.get("dayOfWeek"));
   const period = Number(url.searchParams.get("period"));
   const classId = Number(url.searchParams.get("classId"));
-  const academicYear = url.searchParams.get("academicYear")?.trim() || "2026";
+  const academicYear = url.searchParams.get("academicYear")?.trim() || (await getActiveYear());
 
   try {
     if (slotIdRaw && Number.isInteger(Number(slotIdRaw))) {

@@ -39,7 +39,6 @@ type Teacher = {
 
 type PresetKey = keyof typeof ROLE_PRESETS;
 
-const DEFAULT_PASSWORD = "shulehub2025";
 const emptyForm = { name: "", username: "", email: "", phone: "", qualification: "", hireDate: "", preset: "teacher" as PresetKey };
 
 function EyeIcon({ hidden }: { hidden: boolean }) {
@@ -69,6 +68,9 @@ export default function AdminManageTeachersPage() {
   const [assignTarget, setAssignTarget] = useState<Teacher | null>(null);
 
   const { data, loading, error, refresh } = useFetch<Teacher[]>("/api/teachers");
+  // Default password comes from System Settings (Admin only).
+  const defaultPwFetch = useFetch<{ defaultPassword: string }>("/api/admin/default-password");
+  const defaultPassword = defaultPwFetch.data?.defaultPassword ?? "…";
 
   const list = (data ?? []).filter((t) => {
     if (!search.trim()) return true;
@@ -144,7 +146,7 @@ export default function AdminManageTeachersPage() {
   }
 
   async function resetPassword(t: Teacher) {
-    if (!window.confirm(`Reset ${t.name}'s password to the default "${DEFAULT_PASSWORD}"? They will be asked to change it on next login.`)) return;
+    if (!window.confirm(`Reset ${t.name}'s password to the default "${defaultPassword}"? They will be asked to change it on next login.`)) return;
     setBusyId(t.id);
     try {
       await putJSON(`/api/teachers/${t.id}`, { resetPassword: true });
@@ -330,7 +332,7 @@ export default function AdminManageTeachersPage() {
 
           {(!editing || !editing.hasAccount) && (
             <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3 text-xs text-indigo-800 sm:col-span-2">
-              🔐 A login account will be created with the default password <span className="font-mono font-bold">{DEFAULT_PASSWORD}</span>. The teacher must change it on first login. You can fine-tune permissions later in <span className="font-semibold">Assignments</span>.
+              🔐 A login account will be created with the default password <span className="font-mono font-bold">{defaultPassword}</span>. The teacher must change it on first login. You can fine-tune permissions later in <span className="font-semibold">Assignments</span>.
             </div>
           )}
 

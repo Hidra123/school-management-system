@@ -53,7 +53,7 @@ export default function AppShell({ children, permission }: { children: ReactNode
     return (
       <>
         <Sidebar />
-        <div className="lg:pl-64">
+        <div className="lg:pl-72">
           <main className="w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center">
               <div className="text-5xl">🔒</div>
@@ -71,7 +71,7 @@ export default function AppShell({ children, permission }: { children: ReactNode
   return (
     <>
       <Sidebar locked={forcePasswordChange} />
-      <div className="lg:pl-64">
+      <div className="lg:pl-72">
         <main className="w-full px-4 py-4 sm:px-6 lg:px-6 lg:py-6">
           {isAcademicMaster && !forcePasswordChange && <AcademicTabs />}
           {children}

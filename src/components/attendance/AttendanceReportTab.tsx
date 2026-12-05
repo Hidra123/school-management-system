@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Badge, EmptyState, Loader, StatCard, inputCls } from "@/components/ui";
-import { MONTH_NAMES, currentYearMonth } from "@/lib/attendanceHelpers";
+import { DEFAULT_ATTENDANCE_LEVELS, MONTH_NAMES, currentYearMonth, rateBarClass, type AttendanceLevels } from "@/lib/attendanceHelpers";
 import { cls, useFetch } from "@/lib/utils";
 
 type ClassRow = { id: number; name: string; section: string };
@@ -24,6 +24,7 @@ type ReportData = {
   avgAttendance: number;
   daysRecorded: number;
   atRiskCount: number;
+  levels?: AttendanceLevels;
   totalStudents: number;
   dailyOverview: { day: number; present: number; absent: number; late: number }[];
   perStudent: PerStudent[];
@@ -136,7 +137,7 @@ export default function AttendanceReportTab({
             <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
               <StatCard icon="📈" label="Avg Attendance" value={`${data.avgAttendance}%`} tone="emerald" />
               <StatCard icon="📅" label="Days Recorded" value={data.daysRecorded} tone="indigo" />
-              <StatCard icon="⚠️" label="At Risk (<75%)" value={data.atRiskCount} tone="rose" />
+              <StatCard icon="⚠️" label={`At Risk (<${(data.levels ?? DEFAULT_ATTENDANCE_LEVELS).riskPct}%)`} value={data.atRiskCount} tone="rose" />
               <StatCard icon="👨‍🎓" label="Total Students" value={data.totalStudents} tone="blue" />
             </div>
 
@@ -183,7 +184,7 @@ export default function AttendanceReportTab({
                             <div
                               className={cls(
                                 "h-full rounded-full",
-                                s.rate >= 90 ? "bg-emerald-500" : s.rate >= 75 ? "bg-sky-500" : s.rate >= 60 ? "bg-amber-500" : "bg-rose-500",
+                                rateBarClass(s.rate, data.levels),
                               )}
                               style={{ width: `${Math.min(100, s.rate)}%` }}
                             />

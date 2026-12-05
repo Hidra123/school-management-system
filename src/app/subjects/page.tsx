@@ -29,7 +29,8 @@ type SubjectRow = {
 const emptyForm = { name: "", code: "" };
 
 export default function SubjectsPage() {
-  const { user } = useAuth();
+  const { user, hasPerm } = useAuth();
+  const canManage = hasPerm("subjects.manage");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<SubjectRow | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
@@ -89,9 +90,11 @@ export default function SubjectsPage() {
         </div>
       )}
       <PageHeader icon="📚" title="Subjects" subtitle={`${list.length} subject${list.length === 1 ? "" : "s"}`}>
-        <button onClick={openAdd} className={btnPrimary}>
-          + Add Subject
-        </button>
+        {canManage && (
+          <button onClick={openAdd} className={btnPrimary}>
+            + Add Subject
+          </button>
+        )}
       </PageHeader>
 
       {loading && !data ? (
@@ -105,7 +108,9 @@ export default function SubjectsPage() {
           message={
             user?.role === "member"
               ? "The admin has not assigned any subject to you yet. Ask the admin to go to Manage Teachers → 📚 Assign Subjects & Classes."
-              : "Add the first subject."
+              : canManage
+                ? "Add the first subject."
+                : "No subjects have been added yet."
           }
         />
       ) : (
@@ -123,13 +128,15 @@ export default function SubjectsPage() {
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500">Curriculum subject</p>
                 </div>
-                <button
-                  onClick={() => remove(s)}
-                  title="Delete"
-                  className="rounded-lg px-2 py-1 text-xs text-rose-500 transition hover:bg-rose-50"
-                >
-                  🗑️
-                </button>
+                {canManage && (
+                  <button
+                    onClick={() => remove(s)}
+                    title="Delete"
+                    className="rounded-lg px-2 py-1 text-xs text-rose-500 transition hover:bg-rose-50"
+                  >
+                    🗑️
+                  </button>
+                )}
               </div>
               <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5">
                 <Avatar name={s.teacherName ?? "?"} tone={s.teacherName ? "indigo" : "slate"} />
@@ -142,12 +149,14 @@ export default function SubjectsPage() {
                   </p>
                 </div>
               </div>
-              <button
-                onClick={() => openEdit(s)}
-                className="mt-4 w-full rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100"
-              >
-                ✏️ Edit Subject
-              </button>
+              {canManage && (
+                <button
+                  onClick={() => openEdit(s)}
+                  className="mt-4 w-full rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100"
+                >
+                  ✏️ Edit Subject
+                </button>
+              )}
             </div>
           ))}
         </div>

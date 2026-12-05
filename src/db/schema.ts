@@ -707,3 +707,47 @@ export type AuditLogRow = typeof auditLogs.$inferSelect;
 export type UserSessionRow = typeof userSessions.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
 export type MessageRecipientRow = typeof messageRecipients.$inferSelect;
+
+
+// ---------------------------------------------------------------------------
+// Grading & Division settings (one scale per academic year).
+// Letters A–F, points 1–5 and the division names are fixed (NECTA);
+// only the score boundaries below are editable by Admin in System Settings.
+// ---------------------------------------------------------------------------
+export const gradingScales = pgTable("grading_scales", {
+  id: serial("id").primaryKey(),
+  academicYear: varchar("academic_year", { length: 10 }).notNull().unique(),
+  // Comma-separated, lower-case words; a subject whose name contains one is a "core" subject.
+  coreSubjectKeywords: varchar("core_subject_keywords", { length: 300 }).notNull().default("kiswahili,historia"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Lowest score (0-100) that earns each letter grade: A, B, C, D, F.
+export const gradeBands = pgTable(
+  "grade_bands",
+  {
+    id: serial("id").primaryKey(),
+    scaleId: integer("scale_id")
+      .notNull()
+      .references(() => gradingScales.id, { onDelete: "cascade" }),
+    grade: varchar("grade", { length: 1 }).notNull(),
+    minScore: integer("min_score").notNull(),
+  },
+  (t) => [unique("grade_bands_scale_grade_uq").on(t.scaleId, t.grade)],
+);
+
+// Highest points (scaled to a 7-subject equivalent) allowed for Division I, II, III, IV.
+// Anything above the Division IV limit is Division 0.
+export const divisionBands = pgTable(
+  "division_bands",
+  {
+    id: serial("id").primaryKey(),
+    scaleId: integer("scale_id")
+      .notNull()
+      .references(() => gradingScales.id, { onDelete: "cascade" }),
+    division: varchar("division", { length: 3 }).notNull(),
+    maxPoints: integer("max_points").notNull(),
+  },
+  (t) => [unique("division_bands_scale_division_uq").on(t.scaleId, t.division)],
+);

@@ -5,8 +5,8 @@
  *
  * A room is a set of seat COLUMNS, each with its own number of seats, e.g. [7, 8, 8, 8, 9]
  * (the door takes room at the top of the first column, the invigilator's table at the top of the others).
- * Seats end at the same line at the back of the room. Numbers snake through the room:
- * column 1 runs from its top seat down, column 2 from the bottom seat up, column 3 down, column 4 up, ...
+ * Seats end at the same line at the back of the room. Every column is numbered from its top seat down,
+ * and the next column starts again at its top seat (column 1: 1-8, column 2: 9-16, ...).
  */
 export const MAX_PER_ROOM = 40;
 export const MAX_ROOMS = 6;
@@ -111,7 +111,7 @@ export function sortByExamNumber<T extends { examNumber: string }>(list: readonl
 /**
  * Seats for each room. "sorted" must already be in examination number order.
  * row 1 = the top seat row (nearest the front); a column with fewer seats than the longest column starts lower.
- * Odd columns are numbered from their top seat down, even columns from their bottom seat up.
+ * Every column is numbered from its top seat down.
  */
 export function assignSeats(sorted: readonly { id: number }[], rooms: readonly RoomConfig[]): Seat[][] {
   let next = 0;
@@ -124,7 +124,7 @@ export function assignSeats(sorted: readonly { id: number }[], rooms: readonly R
       for (let k = 0; k < count; k++) {
         const s = sorted[next++];
         if (!s) return;
-        seats.push({ row: col % 2 === 1 ? top + k : rows - k, col, studentId: s.id });
+        seats.push({ row: top + k, col, studentId: s.id });
       }
     });
     return seats;

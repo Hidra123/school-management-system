@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { EmptyState, Loader, PageHeader, btnGhost, btnPrimary, inputCls } from "@/components/ui";
+import { EmptyState, Loader, PageHeader, btnGhost, btnPrimary } from "@/components/ui";
 import { cls, putJSON, useFetch } from "@/lib/utils";
 
 type ClassOpt = { id: number; name: string; section: string };
@@ -10,11 +10,21 @@ type ExamOpt = { id: number; name: string; examType: string; academicYear: strin
 type StudentRow = { id: number; admissionNo: string; name: string; gender: string; ratings: string[] };
 type Sheet = { criteria: string[]; levels: string[]; status: "new" | "draft" | "submitted"; students: StudentRow[] };
 
-/** Colour of a chosen level (best to weakest). */
+/** Colour of a chosen level (best to weakest): filled background, border and text. */
 function levelTone(level: string, levels: string[]): string {
   const i = levels.indexOf(level);
-  return ["text-emerald-700", "text-sky-700", "text-amber-700", "text-rose-700"][i] ?? "text-slate-500";
+  return (
+    [
+      "border-emerald-300 bg-emerald-100 text-emerald-800",
+      "border-sky-300 bg-sky-100 text-sky-800",
+      "border-amber-300 bg-amber-100 text-amber-800",
+      "border-rose-300 bg-rose-100 text-rose-800",
+    ][i] ?? "border-slate-300 bg-white text-slate-500"
+  );
 }
+
+const pickerCls =
+  "h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50 disabled:text-slate-400";
 
 export default function BehaviorPage() {
   const classesFetch = useFetch<ClassOpt[]>("/api/behavior/classes");
@@ -114,7 +124,7 @@ export default function BehaviorPage() {
   }
 
   const banner: Record<string, { tone: string; text: string }> = {
-    new: { tone: "border-sky-200 bg-sky-50 text-sky-800", text: "No behaviour saved yet for this exam." },
+    new: { tone: "border-blue-200 bg-blue-50 text-blue-700", text: "No behaviour saved yet for this exam." },
     draft: { tone: "border-amber-200 bg-amber-50 text-amber-800", text: "✏️ Draft — not yet on the report cards. Press Submit to Academic when you are done." },
     submitted: { tone: "border-emerald-200 bg-emerald-50 text-emerald-800", text: "✅ Submitted — it appears on the report cards. You can still edit and submit again." },
     edited: { tone: "border-amber-200 bg-amber-50 text-amber-800", text: "✏️ You changed submitted behaviour — press Submit to Academic to update the report cards." },
@@ -135,20 +145,25 @@ export default function BehaviorPage() {
           message="Ask the Academic Master or admin to set you as Class Teacher of your class in Manage Classes."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-          <div className="bg-gradient-to-r from-slate-900 to-indigo-950 px-5 py-3">
-            <p className="text-sm font-bold text-white">🌟 Behavioural Criteria Assessment</p>
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center gap-2.5 bg-[#1a2b33] px-4 py-3">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-white" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M16 11l2 2 4-4" />
+            </svg>
+            <p className="text-sm font-bold text-white">Behavioural Criteria Assessment</p>
           </div>
-          <div className="space-y-4 p-5">
-            <p className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-2.5 text-xs text-blue-900">
+          <div className="space-y-4 p-4">
+            <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-[13px] text-blue-700 [&_b]:font-bold">
               Choose your class and the exam, rate every student, then press <b>Submit to Academic</b>. Only submitted behaviour is printed
               on the student&apos;s report card. Use <b>Save Draft</b> to continue later.
             </p>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Class</label>
-                <select className={inputCls} value={classId} onChange={(e) => pickClass(e.target.value)}>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Class</label>
+                <select className={pickerCls} value={classId} onChange={(e) => pickClass(e.target.value)}>
                   <option value="">-- Select Class --</option>
                   {classList.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}{c.section ? ` — ${c.section}` : ""}</option>
@@ -156,8 +171,8 @@ export default function BehaviorPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Exam / Report</label>
-                <select className={inputCls} value={examId} onChange={(e) => pickExam(e.target.value)} disabled={!classId}>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Exam / Report</label>
+                <select className={pickerCls} value={examId} onChange={(e) => pickExam(e.target.value)} disabled={!classId}>
                   <option value="">{classId ? "-- Select Exam --" : "-- Select Class First --"}</option>
                   {examOptions.map((e) => (
                     <option key={e.id} value={e.id}>{e.name}{e.academicYear ? ` (${e.academicYear})` : ""}</option>
@@ -177,28 +192,28 @@ export default function BehaviorPage() {
 
             {sheetUrl && sheet.data && (
               <>
-                <p className={cls("rounded-xl border px-4 py-2.5 text-xs font-bold", banner[status].tone)}>{banner[status].text}</p>
+                <p className={cls("rounded-lg border px-4 py-3 text-[13px] font-medium", banner[status].tone)}>{banner[status].text}</p>
 
                 {rows.length === 0 ? (
                   <EmptyState icon="👨‍🎓" title="No students in this class" message="Students admitted to this class will appear here." />
                 ) : (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
-                    <table className="min-w-full text-xs">
-                      <thead className="bg-slate-100">
+                  <div className="max-h-[70vh] overflow-auto rounded-lg border border-slate-200">
+                    <table className="min-w-full border-separate border-spacing-0 text-xs">
+                      <thead>
                         <tr>
-                          <th className="w-10 px-2 py-2 text-center">S/N</th>
-                          <th className="sticky left-0 min-w-[11rem] bg-slate-100 px-3 py-2 text-left">STUDENT</th>
+                          <th className="sticky left-0 top-0 z-30 h-10 w-14 bg-[#1a2b33] px-2 text-center text-[11px] font-extrabold tracking-wide text-white">S/N</th>
+                          <th className="sticky top-0 z-20 h-10 min-w-[13rem] bg-[#1a2b33] px-3 text-left text-[11px] font-extrabold uppercase tracking-wide text-white">STUDENT</th>
                           {criteria.map((c) => (
-                            <th key={c} className="min-w-[6.5rem] px-2 py-2 text-center">{c}</th>
+                            <th key={c} className="sticky top-0 z-20 h-10 min-w-[8.5rem] bg-[#1a2b33] px-2 text-center text-[11px] font-extrabold uppercase tracking-wide text-white">{c}</th>
                           ))}
                         </tr>
-                        <tr className="border-t border-slate-200">
-                          <th />
-                          <th className="sticky left-0 bg-slate-100 px-3 py-1.5 text-left text-[10px] font-semibold normal-case text-slate-500">Set all students to…</th>
+                        <tr>
+                          <th className="sticky left-0 top-10 z-30 bg-[#34444c]" />
+                          <th className="sticky top-10 z-20 bg-[#34444c] px-3 py-2 text-left text-[11px] font-bold text-white">Set all students to…</th>
                           {criteria.map((c, ci) => (
-                            <th key={c} className="px-1.5 py-1.5">
+                            <th key={c} className="sticky top-10 z-20 bg-[#1a2b33] px-1.5 py-2">
                               <select
-                                className="w-full rounded-md border border-slate-200 bg-white px-1 py-1 text-[11px] font-semibold text-slate-600"
+                                className="h-8 w-full rounded-md border border-slate-300 bg-white px-1.5 text-xs font-medium text-slate-700"
                                 value=""
                                 onChange={(e) => fillColumn(ci, e.target.value)}
                               >
@@ -213,13 +228,13 @@ export default function BehaviorPage() {
                       </thead>
                       <tbody>
                         {rows.map((r, si) => (
-                          <tr key={r.id} className="border-t border-slate-100 odd:bg-white even:bg-slate-50/50">
-                            <td className="px-2 py-1.5 text-center text-slate-500">{si + 1}</td>
-                            <td className="sticky left-0 bg-inherit px-3 py-1.5 font-semibold text-slate-800">{r.name}</td>
+                          <tr key={r.id} className="bg-white hover:bg-slate-50">
+                            <td className="sticky left-0 z-10 border-b border-slate-200 bg-inherit px-2 py-1.5 text-center text-[13px] text-slate-500">{si + 1}</td>
+                            <td className="border-b border-slate-200 px-3 py-1.5 text-[13px] font-medium text-slate-800">{r.name}</td>
                             {criteria.map((c, ci) => (
-                              <td key={c} className="px-1.5 py-1">
+                              <td key={c} className="border-b border-slate-200 px-1.5 py-1">
                                 <select
-                                  className={cls("w-full rounded-md border border-slate-200 bg-white px-1 py-1 text-[11px] font-bold", levelTone(r.ratings[ci], levels))}
+                                  className={cls("h-8 w-full rounded-md border px-1.5 text-xs font-semibold", levelTone(r.ratings[ci], levels))}
                                   value={r.ratings[ci] ?? ""}
                                   onChange={(e) => setRating(r.id, ci, e.target.value)}
                                 >

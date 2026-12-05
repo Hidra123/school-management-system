@@ -27,7 +27,7 @@ export default function AdminProfilePage() {
             <div className="flex items-center justify-between"><dt className="text-slate-500">Login page</dt><dd className="font-semibold text-slate-700">Admin Login tab</dd></div>
           </dl>
           <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
-            💡 Staff sign in with their <span className="font-semibold">Check Number</span>. New staff receive the default password <span className="font-mono font-semibold">shulehub2025</span> and must change it on first login.
+            💡 Staff sign in with their <span className="font-semibold">Check Number</span>. New staff receive the default password set in <span className="font-semibold">System Settings</span> and must change it on first login.
           </div>
         </div>
 

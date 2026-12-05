@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, students, timetableSlots } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
+import { getActiveYear } from "@/lib/activeYear";
 import { getSessionUser, hasPermission, requireAuth } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
   const academicYear =
     typeof body.academicYear === "string" && body.academicYear.trim()
       ? body.academicYear.trim()
-      : "2026";
+      : await getActiveYear();
 
   try {
     // Check if class with same name and section already exists

@@ -21,6 +21,7 @@ type Member = {
   id: number; name: string; username: string; email: string;
   role: "admin" | "member"; active: boolean;
   rawPassword?: string; mustChangePassword?: boolean;
+  staffRole: string | null;
   permissions: string[]; createdAt: string;
 };
 type ClassRow = { id: number; name: string; section: string };
@@ -80,7 +81,7 @@ export default function AssignmentsPage() {
 
   function openEdit(m: Member) {
     setEditing(m);
-    setForm({ name: m.name, username: m.username, email: m.email, password: "", selectedRole: "" });
+    setForm({ name: m.name, username: m.username, email: m.email, password: "", selectedRole: m.staffRole ?? "" });
     setSelectedPerms(new Set(m.permissions.filter((p) => p !== "*")));
     setFormError(null);
     setOpen(true);
@@ -118,15 +119,20 @@ export default function AssignmentsPage() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setFormError(null);
+    // The sidebar layout depends on the role, so a role must always be chosen.
+    if (!form.selectedRole) {
+      setFormError("Please select a role (e.g. Class Teacher or Subject Teacher) before saving.");
+      return;
+    }
+    setSaving(true);
     try {
       const body = {
         name: form.name,
         username: form.username,
         email: form.email,
         password: form.password || undefined,
-        staffRole: form.selectedRole || undefined,
+        staffRole: form.selectedRole,
         role: "member" as const,
         permissions: Array.from(selectedPerms),
       };
@@ -157,17 +163,9 @@ export default function AssignmentsPage() {
   }
 
   function getRoleName(m: Member): string {
-    // Detect role from permissions
-    for (const [key, preset] of Object.entries(ROLE_PRESETS)) {
-      const pset = new Set(preset.permissions);
-      const mset = new Set(m.permissions);
-      let match = 0;
-      for (const p of preset.permissions) if (mset.has(p)) match++;
-      if (match >= preset.permissions.length * 0.7) {
-        return ROLES.find((r) => r.key === key)?.label ?? key;
-      }
-    }
-    return "👤 Custom Role";
+    // Use the saved role (this is what the sidebar uses). Never guess from permissions.
+    if (!m.staffRole) return "⚠️ No role set — click Edit and choose a role";
+    return ROLES.find((r) => r.key === m.staffRole)?.label ?? m.staffRole;
   }
 
   return (
@@ -221,7 +219,7 @@ export default function AssignmentsPage() {
                     <span className="font-semibold text-indigo-700">{m.username}</span>
                     {m.email ? ` · ${m.email}` : ""}
                   </p>
-                  <p className="mt-1 text-xs font-semibold text-indigo-600">{getRoleName(m)}</p>
+                  <p className={cls("mt-1 text-xs font-semibold", m.staffRole ? "text-indigo-600" : "text-amber-600")}>{getRoleName(m)}</p>
                 </div>
               </div>
 
@@ -275,7 +273,8 @@ export default function AssignmentsPage() {
 
           {/* Role Selection */}
           <div className="rounded-xl border border-indigo-100 bg-indigo-50/30 p-4">
-            <h3 className="mb-3 text-sm font-bold text-indigo-900">🎯 Select Role (auto-fills features)</h3>
+            <h3 className="mb-1 text-sm font-bold text-indigo-900">🎯 Select Role (auto-fills features)</h3>
+            <p className="mb-3 text-xs text-slate-500">The role decides the sidebar layout. Picking a role replaces the feature switches below with that role&apos;s defaults; you can adjust them afterwards.</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {ROLES.map((r) => (
                 <button

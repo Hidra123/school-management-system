@@ -19,6 +19,10 @@ type SettingsData = {
   headerLine3: string;
   logoLeftData: string;
   logoRightData: string;
+  currentTerm: string;
+  attendanceGoodPct: number;
+  attendanceRiskPct: number;
+  attendanceCriticalPct: number;
 };
 
 type ImageField = "logoLeftData" | "logoRightData" | "headSignatureData" | "academicSignatureData";
@@ -36,7 +40,13 @@ const EMPTY: SettingsData = {
   headerLine3: "",
   logoLeftData: "",
   logoRightData: "",
+  currentTerm: "Term 1",
+  attendanceGoodPct: 90,
+  attendanceRiskPct: 75,
+  attendanceCriticalPct: 60,
 };
+
+const TERM_OPTIONS = ["Term 1", "Term 2", "Term 3"];
 
 export default function AdminSettingsPage() {
   const fetcher = useFetch<SettingsData>("/api/school-settings");
@@ -47,6 +57,8 @@ export default function AdminSettingsPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [namesMsg, setNamesMsg] = useState<string | null>(null);
   const [headerMsg, setHeaderMsg] = useState<string | null>(null);
+  const [savingRules, setSavingRules] = useState(false);
+  const [rulesMsg, setRulesMsg] = useState<string | null>(null);
   const leftFileRef = useRef<HTMLInputElement>(null);
   const rightFileRef = useRef<HTMLInputElement>(null);
   const headSignRef = useRef<HTMLInputElement>(null);
@@ -140,6 +152,25 @@ export default function AdminSettingsPage() {
       setHeaderMsg(err instanceof Error ? err.message : "Failed to save.");
     } finally {
       setSavingHeader(false);
+    }
+  }
+
+  async function saveRules() {
+    setSavingRules(true);
+    setRulesMsg(null);
+    try {
+      await putJSON("/api/school-settings", {
+        currentTerm: form.currentTerm,
+        attendanceGoodPct: Number(form.attendanceGoodPct),
+        attendanceRiskPct: Number(form.attendanceRiskPct),
+        attendanceCriticalPct: Number(form.attendanceCriticalPct),
+      });
+      setRulesMsg("✅ Term and attendance levels saved.");
+      fetcher.refresh();
+    } catch (err) {
+      setRulesMsg(err instanceof Error ? err.message : "Failed to save.");
+    } finally {
+      setSavingRules(false);
     }
   }
 
@@ -250,6 +281,55 @@ export default function AdminSettingsPage() {
               <p className="text-xs text-slate-500">
                 Both logos appear on examination reports. The left logo is also used by the Teacher&apos;s Duty Report.
                 Images are resized automatically for print.
+              </p>
+            </div>
+          </section>
+
+          {/* Current term & attendance levels */}
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+            <div className="bg-slate-900 px-5 py-3">
+              <p className="text-sm font-bold text-white">📅 Current Term &amp; Attendance Levels</p>
+            </div>
+            <div className="space-y-4 p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Field label="Current Term">
+                  <select
+                    value={form.currentTerm}
+                    onChange={(e) => setForm({ ...form, currentTerm: e.target.value })}
+                    className={inputCls}
+                  >
+                    {(TERM_OPTIONS.includes(form.currentTerm) ? TERM_OPTIONS : [form.currentTerm, ...TERM_OPTIONS]).map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </Field>
+                {([
+                  { key: "attendanceGoodPct", label: "Good from (%)" },
+                  { key: "attendanceRiskPct", label: "At-risk below (%)" },
+                  { key: "attendanceCriticalPct", label: "Critical below (%)" },
+                ] as const).map(({ key, label }) => (
+                  <Field key={key} label={label}>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={form[key]}
+                      onChange={(e) => setForm({ ...form, [key]: e.target.value === "" ? 0 : Number(e.target.value) })}
+                      className={inputCls}
+                    />
+                  </Field>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button onClick={saveRules} disabled={savingRules} className={btnPrimary}>
+                  {savingRules ? "Saving..." : "💾 Save Term & Attendance"}
+                </button>
+                {rulesMsg && <p className="text-sm font-semibold text-emerald-700">{rulesMsg}</p>}
+              </div>
+              <p className="text-xs text-slate-500">
+                The current term is used as the default in Grades. Attendance: at or above <b>Good</b> is excellent,
+                below <b>At-risk</b> students are flagged, and below <b>Critical</b> is shown in red. The three numbers
+                must go down (for example 90, 75, 60).
               </p>
             </div>
           </section>

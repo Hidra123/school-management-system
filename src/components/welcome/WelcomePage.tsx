@@ -112,7 +112,7 @@ function StaffLoginModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#040d2e]/35 px-4 py-8 backdrop-blur-[6px]"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto overflow-x-hidden bg-[#07152F]/50 px-4 py-6 backdrop-blur-[10px] sm:py-8"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -121,27 +121,58 @@ function StaffLoginModal({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="staff-login-title"
-        className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-white/30 bg-gradient-to-br from-white/[0.22] via-white/[0.07] to-white/[0.03] p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_30px_90px_rgba(2,8,40,0.55)] backdrop-blur-2xl backdrop-saturate-150 sm:p-8"
+        className="relative my-auto w-full max-w-[460px] rounded-[28px] bg-[linear-gradient(150deg,rgba(16,43,85,0.62),rgba(7,21,47,0.74))] p-5 text-white shadow-[0_0_38px_rgba(0,229,255,0.28),0_0_90px_rgba(155,53,255,0.28),0_30px_80px_rgba(2,8,40,0.6)] backdrop-blur-xl backdrop-saturate-150 sm:p-8"
       >
-        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-violet-500/40 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-sky-400/40 blur-3xl" />
-        <div className="pointer-events-none absolute -right-10 bottom-16 h-32 w-32 rounded-full bg-amber-300/25 blur-3xl" />
-        <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
+        {/* Thin cyan -> purple neon border (masked ring, so the glass stays see-through) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[28px]"
+          style={{
+            padding: "1.5px",
+            background: "linear-gradient(135deg,#00E5FF 0%,#168BFF 35%,#9B35FF 70%,#00E5FF 100%)",
+            WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+            WebkitMaskComposite: "xor",
+            mask: "linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)",
+          }}
+        />
+        {/* Glass reflections and glow (clipped to the panel) */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]">
+          <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#9B35FF]/35 blur-3xl" />
+          <div className="absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-[#00E5FF]/25 blur-3xl" />
+          <div className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/[0.09] to-transparent" />
+          <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
+        </div>
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close sign-in dialog"
-          className="absolute right-6 top-6 z-10 grid h-9 w-9 place-items-center rounded-full border border-white/30 bg-white/10 text-lg text-white backdrop-blur transition hover:rotate-90 hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300"
+          className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full border border-[#9B35FF]/60 bg-[#102B55]/50 text-white shadow-[0_0_14px_rgba(155,53,255,0.35)] backdrop-blur transition-all duration-300 hover:rotate-90 hover:border-[#00E5FF] hover:shadow-[0_0_18px_rgba(0,229,255,0.5)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] sm:right-6 sm:top-6"
         >
-          ×
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
 
         <div className="relative mb-6 pr-12">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-yellow-200">TSC-smstz secure portal</p>
-          <h2 id="staff-login-title" className="mt-1.5 text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]">
-            Staff Login
+          <div className="flex items-center gap-3">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-white drop-shadow-[0_0_8px_rgba(0,229,255,0.6)]" aria-hidden="true">
+              <path d="M2 9.5L12 5l10 4.5-10 4.5L2 9.5z" />
+              <path d="M6 11.5v4.2c0 1.2 2.7 2.8 6 2.8s6-1.6 6-2.8v-4.2" />
+              <path d="M22 9.5v5" />
+            </svg>
+            <span className="h-6 w-px shrink-0 bg-white/30" />
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-yellow-300 sm:text-xs sm:tracking-[0.2em]">
+              TSC-smstz secure portal
+            </p>
+          </div>
+          <h2 id="staff-login-title" className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+            Staff{" "}
+            <span className="bg-gradient-to-r from-[#00E5FF] to-[#168BFF] bg-clip-text text-transparent drop-shadow-[0_0_14px_rgba(0,229,255,0.45)]">
+              Login
+            </span>
           </h2>
+          <div className="mt-4 h-px w-full bg-gradient-to-r from-[#00E5FF] via-[#168BFF]/60 to-transparent shadow-[0_0_10px_rgba(0,229,255,0.7)]" />
         </div>
         <div className="relative">
           <AuthLoginForm appearance="glass" />

@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { grades, students, subjects } from "@/db/schema";
+import { ensureAppSettings } from "@/lib/approvals";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 import { classAllowed, getTeacherScope, subjectAllowed, subjectClassAllowed } from "@/lib/teachers";
 import { normalizeExamType } from "@/lib/examTypes";
@@ -109,7 +110,9 @@ export async function POST(req: Request) {
   if (Array.isArray(body.entries)) {
     const subjectId = Number(body.subjectId);
     const examType = body.examType;
-    const term = typeof body.term === "string" && body.term.trim() ? body.term.trim() : "Term 1";
+    // No term sent -> use the current term from Admin Settings.
+    const term =
+      typeof body.term === "string" && body.term.trim() ? body.term.trim() : (await ensureAppSettings()).currentTerm;
     const examId =
       body.examId !== undefined && body.examId !== null && body.examId !== "" && Number.isFinite(Number(body.examId))
         ? Number(body.examId)
@@ -196,7 +199,8 @@ export async function POST(req: Request) {
       studentId,
       subjectId,
       examType: examType as (typeof grades.examType)["enumValues"][number],
-      term: typeof body.term === "string" && body.term.trim() ? body.term.trim() : "Term 1",
+      term:
+        typeof body.term === "string" && body.term.trim() ? body.term.trim() : (await ensureAppSettings()).currentTerm,
       score,
     })
     .returning();

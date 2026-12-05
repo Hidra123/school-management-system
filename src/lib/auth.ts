@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { userPermissions, users } from "@/db/schema";
+import { getDefaultPassword } from "./defaultPassword";
 import type { PermissionKey } from "./permissions";
 
 // Simple password hashing (no bcrypt needed — uses Web Crypto)
@@ -23,12 +24,9 @@ export async function createPasswordHash(pw: string): Promise<string> {
   return hashPassword(pw);
 }
 
-/** Default password given to every new member (teacher/staff). */
-export const DEFAULT_MEMBER_PASSWORD = "shulehub2025";
-
 /**
  * Create a member login account (username = check number).
- * Password defaults to DEFAULT_MEMBER_PASSWORD and the member is forced
+ * Password defaults to the default password set in System Settings and the member is forced
  * to change it on first login.
  */
 export async function createMemberAccount(opts: {
@@ -47,7 +45,7 @@ export async function createMemberAccount(opts: {
     return { error: `Username "${username}" is already taken. Choose a different check number.`, status: 409 };
   }
 
-  const rawPassword = opts.password && opts.password.length >= 4 ? opts.password : DEFAULT_MEMBER_PASSWORD;
+  const rawPassword = opts.password && opts.password.length >= 4 ? opts.password : await getDefaultPassword();
   const hash = await hashPassword(rawPassword);
 
   const [created] = await db

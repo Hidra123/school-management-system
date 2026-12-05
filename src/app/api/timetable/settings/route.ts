@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { timetableSettings } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
+import { getActiveYear } from "@/lib/activeYear";
 import { getSessionUser, hasPermission, requireAuth } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,10 @@ export async function PUT(req: Request) {
 
   try {
     const existing = await db.select().from(timetableSettings).limit(1);
+    const academicYear =
+      typeof body.academicYear === "string" && body.academicYear.trim()
+        ? body.academicYear.trim()
+        : await getActiveYear();
 
     const patch = {
       councilName:
@@ -38,14 +43,11 @@ export async function PUT(req: Request) {
         typeof body.schoolName === "string" && body.schoolName.trim()
           ? body.schoolName.trim()
           : "MANGI WINGIA SECONDARY SCHOOL",
-      academicYear:
-        typeof body.academicYear === "string" && body.academicYear.trim()
-          ? body.academicYear.trim()
-          : "2026",
+      academicYear,
       title:
         typeof body.title === "string" && body.title.trim()
           ? body.title.trim()
-          : "GENERAL TEACHING TIME TABLE: 2026",
+          : `GENERAL TEACHING TIME TABLE: ${academicYear}`,
       breakTime:
         typeof body.breakTime === "string" && body.breakTime.trim()
           ? body.breakTime.trim()

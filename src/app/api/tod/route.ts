@@ -4,7 +4,7 @@ import { classes, students, teachers, todReports } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
 import { ensureAppSettings } from "@/lib/approvals";
 import { readSchoolLogos } from "@/lib/schoolLogos";
-import { getSessionUser, requirePermission } from "@/lib/auth";
+import { getSessionUser, requirePermission, type SessionUser } from "@/lib/auth";
 import { getTeacherByUserId } from "@/lib/teachers";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,11 @@ function todayStr(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
     d.getDate(),
   ).padStart(2, "0")}`;
+}
+
+/** Admin and Academic Master may manage every TOD report; other teachers only their own. */
+function canManageAllTod(user: SessionUser): boolean {
+  return user.role === "admin" || user.staffRole === "academic_master";
 }
 
 export async function GET(req: Request) {
@@ -131,7 +136,7 @@ export async function GET(req: Request) {
         logoData: readSchoolLogos(schoolSettings.logoData).left,
       },
       reports: recentReports,
-      isAdmin: user.role === "admin" || user.staffRole === "academic_master",
+      isAdmin: canManageAllTod(user),
     });
   } catch (e) {
     return dbErrorResponse(e, "load TOD report");
@@ -152,8 +157,14 @@ export async function POST(req: Request) {
     return Response.json({ error: "Teacher On Duty name is required." }, { status: 400 });
   }
 
-  const teacherId =
-    body.teacherId && Number.isInteger(Number(body.teacherId)) ? Number(body.teacherId) : null;
+  const privileged = canManageAllTod(user);
+  // An ordinary teacher always writes under their own teacher profile (never one sent by the browser).
+  const myTeacher = privileged ? null : await getTeacherByUserId(user.id);
+  const teacherId = privileged
+    ? body.teacherId && Number.isInteger(Number(body.teacherId))
+      ? Number(body.teacherId)
+      : null
+    : (myTeacher?.id ?? null);
 
   const answers = typeof body.answers === "string" ? body.answers : JSON.stringify(body.answers || {});
   const attendanceRows =
@@ -178,12 +189,19 @@ export async function POST(req: Request) {
     const motto = typeof body.motto === "string" ? body.motto.trim() : school.motto;
 
     const [existing] = await db
-      .select({ id: todReports.id })
+      .select({ id: todReports.id, teacherId: todReports.teacherId, teacherName: todReports.teacherName })
       .from(todReports)
       .where(eq(todReports.date, reportDate))
       .limit(1);
 
     if (existing) {
+      // One report per date: a teacher may update only their own, never replace someone else's.
+      if (!privileged && (existing.teacherId === null || existing.teacherId !== teacherId)) {
+        return Response.json(
+          { error: `A report for this date already exists (by ${existing.teacherName}). Ask the Academic Master to change it.` },
+          { status: 403 },
+        );
+      }
       const [updated] = await db
         .update(todReports)
         .set({
@@ -240,6 +258,10 @@ export async function PUT(req: Request) {
   const user = await getSessionUser();
   const err = requirePermission(user, "tod.manage");
   if (err || !user) return err ?? Response.json({ error: "Not authenticated" }, { status: 401 });
+  // Head comments are written by Admin / Academic Master only.
+  if (!canManageAllTod(user)) {
+    return Response.json({ error: "Only Admin or Academic Master can write the Head comment." }, { status: 403 });
+  }
 
   const body = await req.json().catch(() => null);
   if (!body) return Response.json({ error: "Invalid data." }, { status: 400 });
@@ -278,6 +300,21 @@ export async function DELETE(req: Request) {
   }
 
   try {
+    const [report] = await db
+      .select({ id: todReports.id, teacherId: todReports.teacherId })
+      .from(todReports)
+      .where(eq(todReports.id, id))
+      .limit(1);
+    if (!report) return Response.json({ error: "Report not found." }, { status: 404 });
+
+    // Admin / Academic Master may delete any report; a teacher only the one they wrote.
+    if (!canManageAllTod(user)) {
+      const mine = await getTeacherByUserId(user.id);
+      if (!mine || report.teacherId !== mine.id) {
+        return Response.json({ error: "You can only delete your own TOD report." }, { status: 403 });
+      }
+    }
+
     await db.delete(todReports).where(eq(todReports.id, id));
     return Response.json({ ok: true });
   } catch (e) {

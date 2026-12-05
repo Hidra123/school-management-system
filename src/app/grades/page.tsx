@@ -83,7 +83,11 @@ export default function GradesPage() {
   const [subjectId, setSubjectId] = useState("");
   const [examType, setExamType] = useState(""); // Exam Category = Exam Type: SE | CA
   const [examId, setExamId] = useState("");
-  const [term, setTerm] = useState("Term 1");
+  // Term defaults to the current term from Admin Settings until the user picks another.
+  const settingsFetch = useFetch<{ currentTerm: string }>("/api/school-settings");
+  const [termChoice, setTermChoice] = useState<string | null>(null);
+  const term = termChoice ?? settingsFetch.data?.currentTerm ?? "";
+  const setTerm = setTermChoice;
 
   const [scores, setScores] = useState<Record<number, string>>({});
   const [editing, setEditing] = useState(true); // false = view mode (scores saved), true = editable
@@ -499,7 +503,7 @@ export default function GradesPage() {
                   <div className="flex flex-wrap items-center gap-4">
                     <Field label="Term">
                       <select value={term} onChange={(e) => setTerm(e.target.value)} className={cls(inputCls, "w-36")}>
-                        {TERMS.map((t) => (
+                        {(!term || TERMS.includes(term) ? TERMS : [term, ...TERMS]).map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
                       </select>

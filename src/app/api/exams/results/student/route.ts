@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, exams, grades, students, subjects } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
+import { loadGradingScale } from "@/lib/gradingScaleServer";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 import { gradeRemark, pointsToDivision, scoreToGrade, scoreToPoint } from "@/lib/examGrading";
 
@@ -24,6 +25,7 @@ export async function GET(req: Request) {
     if (!student) return Response.json({ error: "Student not found." }, { status: 404 });
     const [exam] = await db.select().from(exams).where(eq(exams.id, examId)).limit(1);
     if (!exam) return Response.json({ error: "Examination not found." }, { status: 404 });
+    const scale = await loadGradingScale(exam.academicYear);
 
     let className = "—";
     let section = "";
@@ -43,7 +45,7 @@ export async function GET(req: Request) {
       .orderBy(asc(subjects.name));
 
     const subjectRows = rows.map((r) => {
-      const grade = scoreToGrade(r.score);
+      const grade = scoreToGrade(r.score, scale);
       return {
         subjectId: r.subjectId,
         subjectName: r.subjectName,
@@ -51,15 +53,15 @@ export async function GET(req: Request) {
         score: r.score,
         grade,
         remark: gradeRemark(grade),
-        points: scoreToPoint(r.score),
+        points: scoreToPoint(r.score, scale),
       };
     });
 
     const total = subjectRows.reduce((s, r) => s + r.score, 0);
     const average = subjectRows.length > 0 ? total / subjectRows.length : 0;
     const totalPoints = subjectRows.reduce((s, r) => s + r.points, 0);
-    const division = pointsToDivision(totalPoints, subjectRows.length);
-    const overallGrade = scoreToGrade(average);
+    const division = pointsToDivision(totalPoints, subjectRows.length, scale);
+    const overallGrade = scoreToGrade(average, scale);
 
     // ----- Position within class for this exam (rank by total points, then total score) -----
     let position = 1;
@@ -80,7 +82,7 @@ export async function GET(req: Request) {
         const bucket = byStudent.get(g.studentId);
         if (!bucket) continue;
         bucket.totalScore += g.score;
-        bucket.totalPoints += scoreToPoint(g.score);
+        bucket.totalPoints += scoreToPoint(g.score, scale);
         bucket.count += 1;
       }
       const ranked = Array.from(byStudent.entries())

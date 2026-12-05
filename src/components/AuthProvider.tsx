@@ -45,12 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
 
   const logout = useCallback(async () => {
-    // Admin goes back to the main entry (Welcome / landing page); everyone else to the login form.
-    const destination = user?.role === "admin" ? "/welcome" : "/login";
     await fetch("/api/auth/logout", { method: "POST" });
+    // Every account returns to the main entry (Welcome / landing page).
     // Navigate without clearing `user` first: clearing it would let AppShell redirect to /login and override this.
-    window.location.replace(destination);
-  }, [user]);
+    window.location.replace("/welcome");
+  }, []);
 
   const hasPerm = useCallback(
     (perm: string) => {

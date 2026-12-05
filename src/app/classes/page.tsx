@@ -41,6 +41,7 @@ const colors = [
 
 export default function ClassesPage() {
   const { user, hasPerm } = useAuth();
+  const canManage = hasPerm("classes.manage");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ClassRow | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
@@ -49,7 +50,7 @@ export default function ClassesPage() {
 
   const { data, loading, error, refresh } = useFetch<ClassRow[]>("/api/classes");
   const list = data ?? [];
-  const teacherOptions = useFetch<TeacherOption[]>(hasPerm("classes.manage") ? "/api/classes/teacher-options" : null);
+  const teacherOptions = useFetch<TeacherOption[]>(canManage ? "/api/classes/teacher-options" : null);
 
   function openAdd() {
     setEditing(null);
@@ -101,9 +102,11 @@ export default function ClassesPage() {
         </div>
       )}
       <PageHeader icon="🏫" title="Classes" subtitle={`${list.length} class${list.length === 1 ? "" : "es"}`}>
-        <button onClick={openAdd} className={btnPrimary}>
-          + Add Class
-        </button>
+        {canManage && (
+          <button onClick={openAdd} className={btnPrimary}>
+            + Add Class
+          </button>
+        )}
       </PageHeader>
 
       {loading && !data ? (
@@ -117,7 +120,9 @@ export default function ClassesPage() {
           message={
             user?.role === "member"
               ? "The admin has not assigned any class to you yet. Ask the admin to go to Manage Teachers → 📚 Assign Subjects & Classes."
-              : "Start by adding the first class."
+              : canManage
+                ? "Start by adding the first class."
+                : "No classes have been added yet."
           }
         />
       ) : (
@@ -160,20 +165,22 @@ export default function ClassesPage() {
                       {c.classTeacherName || "Not assigned"}
                     </span>
                   </p>
-                  <div className="mt-4 flex gap-2">
-                    <button
-                      onClick={() => openEdit(c)}
-                      className="flex-1 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100"
-                    >
-                      ✏️ Edit
-                    </button>
-                    <button
-                      onClick={() => remove(c)}
-                      className="rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-sm font-bold text-rose-600 transition hover:bg-rose-100"
-                    >
-                      🗑️
-                    </button>
-                  </div>
+                  {canManage && (
+                    <div className="mt-4 flex gap-2">
+                      <button
+                        onClick={() => openEdit(c)}
+                        className="flex-1 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100"
+                      >
+                        ✏️ Edit
+                      </button>
+                      <button
+                        onClick={() => remove(c)}
+                        className="rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-sm font-bold text-rose-600 transition hover:bg-rose-100"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );

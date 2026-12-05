@@ -117,7 +117,7 @@
 
 .orsms .section-title:before,.orsms .section-title:after{content:"";width:82px;height:2px;background:linear-gradient(90deg,#7411dd,#075acb)}
 
-.orsms .feature-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.orsms .feature-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 
 .orsms .feature{height:116px;border-radius:15px;border:1px solid #dfe7fb;box-shadow:0 3px 12px #0b2c7815;display:flex;align-items:center;justify-content:center;gap:4px;flex-direction:column;position:relative;overflow:hidden;background:#f9fbff;transition:transform .25s,box-shadow .25s}
 
@@ -131,9 +131,8 @@
 
 .orsms .feature:nth-child(4){background:linear-gradient(120deg,#fffaf3,#fff0df)}
 
-.orsms .feature:nth-child(5){background:linear-gradient(120deg,#f5fff9,#e4f9ed)}
+.orsms .feature:nth-child(5){background:linear-gradient(120deg,#f6fbff,#e5f2ff)}
 
-.orsms .feature:nth-child(6){background:linear-gradient(120deg,#f6fbff,#e5f2ff)}
 
 .orsms .feature i{font-size:34px;margin-bottom:2px}
 
@@ -145,9 +144,8 @@
 
 .orsms .feature:nth-child(4) i{color:#e99516}
 
-.orsms .feature:nth-child(5) i{color:#0ba86d}
+.orsms .feature:nth-child(5) i{color:#087bdb}
 
-.orsms .feature:nth-child(6) i{color:#087bdb}
 
 .orsms .feature b{font-size:15px;line-height:1.2;text-align:center;max-width:150px}
 
@@ -237,7 +235,7 @@
 
 .orsms .brand-name{font-size:25px}
 
-.orsms .feature-grid{grid-template-columns:repeat(4,1fr)}
+.orsms .feature-grid{grid-template-columns:repeat(3,1fr)}
 
 .orsms .feature{height:110px}
 

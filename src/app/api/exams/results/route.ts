@@ -7,7 +7,7 @@ import { getSessionUser, requirePermission } from "@/lib/auth";
 import {
   gpaToCompetency,
   isCoreSubject,
-  pointsToDivision,
+  divisionResult,
   scoreToGrade,
   scoreToPoint,
   type Division,
@@ -76,26 +76,32 @@ export async function GET(req: Request) {
       gender: "male" | "female";
       subjectScores: { subjectId: number; score: number | null; grade: Grade | null }[];
       totalPoints: number;
+      allPoints: number;
+      rankPoints: number;
       subjectsTaken: number;
       totalScore: number;
       division: Division;
     };
 
     const computed: StudentComputed[] = classStudents.map((s) => {
-      let totalPoints = 0;
+      let allPoints = 0;
+      const pointsList: number[] = [];
       let subjectsTaken = 0;
       let totalScore = 0;
       const subjectScores = subjectList.map((subj) => {
         const score = scoreByStudentSubject.get(`${s.id}|${subj.id}`);
         if (score === undefined) return { subjectId: subj.id, score: null, grade: null };
         const grade = scoreToGrade(score, scale);
-        totalPoints += scoreToPoint(score, scale);
+        const point = scoreToPoint(score, scale);
+        allPoints += point;
+        pointsList.push(point);
         subjectsTaken += 1;
         totalScore += score;
         return { subjectId: subj.id, score, grade };
       });
-      const division = pointsToDivision(totalPoints, subjectsTaken, scale);
-      return { id: s.id, name: s.name, gender: s.gender, subjectScores, totalPoints, subjectsTaken, totalScore, division };
+      // Division and Points use the best N subjects (see divisionResult).
+      const { totalPoints, rankPoints, division } = divisionResult(pointsList, scale);
+      return { id: s.id, name: s.name, gender: s.gender, subjectScores, totalPoints, allPoints, rankPoints, subjectsTaken, totalScore, division };
     });
 
     // ----- Attendance summary (proxy: took the exam = present) -----
@@ -113,7 +119,7 @@ export async function GET(req: Request) {
     const failedCandidates = withResults.filter((c) => c.division === "0").length;
     const examGpa =
       withResults.length > 0
-        ? withResults.reduce((sum, c) => sum + c.totalPoints / Math.max(1, c.subjectsTaken), 0) / withResults.length
+        ? withResults.reduce((sum, c) => sum + c.allPoints / Math.max(1, c.subjectsTaken), 0) / withResults.length
         : 0;
     const examGpaCompetency = gpaToCompetency(examGpa);
 
@@ -170,7 +176,7 @@ export async function GET(req: Request) {
     // by) but are still listed in the sheet — with "—" for every subject
     // score/grade and for division/points — so the register always shows
     // every student in the class, scored or not.
-    const scoredSorted = [...withResults].sort((a, b) => a.totalPoints - b.totalPoints || b.totalScore - a.totalScore);
+    const scoredSorted = [...withResults].sort((a, b) => a.rankPoints - b.rankPoints || b.totalScore - a.totalScore);
     const notExamined = computed.filter((c) => c.subjectsTaken === 0);
     const sheetRows = [...scoredSorted, ...notExamined];
     // passedList/failedList must only ever contain students who actually sat

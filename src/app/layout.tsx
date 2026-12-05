@@ -12,8 +12,8 @@ const FONT_LINK =
 
 export const metadata: Metadata = {
   title: {
-    default: "ShuleHub — School Management System",
-    template: "%s | ShuleHub",
+    default: "TSC-smstz — School Management System",
+    template: "%s | TSC-smstz",
   },
   description:
     "Complete school management system: students, teachers, classes, subjects, attendance and grades.",

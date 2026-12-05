@@ -112,7 +112,7 @@ function StaffLoginModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#061943]/55 px-4 py-8 backdrop-blur-md"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#040d2e]/35 px-4 py-8 backdrop-blur-[6px]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -121,23 +121,25 @@ function StaffLoginModal({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="staff-login-title"
-        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/40 bg-gradient-to-br from-white/25 via-white/10 to-white/5 p-5 text-white shadow-[0_25px_80px_rgba(3,19,51,0.55)] backdrop-blur-2xl sm:p-7"
+        className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-white/30 bg-gradient-to-br from-white/[0.22] via-white/[0.07] to-white/[0.03] p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_30px_90px_rgba(2,8,40,0.55)] backdrop-blur-2xl backdrop-saturate-150 sm:p-8"
       >
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-violet-500/40 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-sky-400/40 blur-3xl" />
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-violet-500/40 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-sky-400/40 blur-3xl" />
+        <div className="pointer-events-none absolute -right-10 bottom-16 h-32 w-32 rounded-full bg-amber-300/25 blur-3xl" />
+        <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close sign-in dialog"
-          className="absolute right-5 top-5 z-10 grid h-9 w-9 place-items-center rounded-full border border-white/30 bg-white/15 text-lg text-white transition hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300"
+          className="absolute right-6 top-6 z-10 grid h-9 w-9 place-items-center rounded-full border border-white/30 bg-white/10 text-lg text-white backdrop-blur transition hover:rotate-90 hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300"
         >
           ×
         </button>
 
-        <div className="relative mb-5 pr-12">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-200">TSC-smstz secure portal</p>
-          <h2 id="staff-login-title" className="mt-1 text-2xl font-extrabold text-white">
+        <div className="relative mb-6 pr-12">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-yellow-200">TSC-smstz secure portal</p>
+          <h2 id="staff-login-title" className="mt-1.5 text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]">
             Staff Login
           </h2>
         </div>

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, exams, grades, students, subjects } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
+import { loadGradingScale } from "@/lib/gradingScaleServer";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 import {
   gpaToCompetency,
@@ -33,6 +34,7 @@ export async function GET(req: Request) {
     if (!cls) return Response.json({ error: "Class not found." }, { status: 404 });
     const [exam] = await db.select().from(exams).where(eq(exams.id, examId)).limit(1);
     if (!exam) return Response.json({ error: "Examination not found." }, { status: 404 });
+    const scale = await loadGradingScale(exam.academicYear);
 
     const classStudents = await db
       .select({ id: students.id, name: students.name, gender: students.gender })
@@ -86,13 +88,13 @@ export async function GET(req: Request) {
       const subjectScores = subjectList.map((subj) => {
         const score = scoreByStudentSubject.get(`${s.id}|${subj.id}`);
         if (score === undefined) return { subjectId: subj.id, score: null, grade: null };
-        const grade = scoreToGrade(score);
-        totalPoints += scoreToPoint(score);
+        const grade = scoreToGrade(score, scale);
+        totalPoints += scoreToPoint(score, scale);
         subjectsTaken += 1;
         totalScore += score;
         return { subjectId: subj.id, score, grade };
       });
-      const division = pointsToDivision(totalPoints, subjectsTaken);
+      const division = pointsToDivision(totalPoints, subjectsTaken, scale);
       return { id: s.id, name: s.name, gender: s.gender, subjectScores, totalPoints, subjectsTaken, totalScore, division };
     });
 
@@ -124,7 +126,7 @@ export async function GET(req: Request) {
       for (const e of entries) gradeCounts[e.grade!]++;
       const pass = gradeCounts.A + gradeCounts.B + gradeCounts.C + gradeCounts.D;
       const fail = gradeCounts.F;
-      const totalPoints = entries.reduce((sum, e) => sum + scoreToPoint(e.score), 0);
+      const totalPoints = entries.reduce((sum, e) => sum + scoreToPoint(e.score, scale), 0);
       const gpa = entries.length > 0 ? totalPoints / entries.length : 0;
       const competency = gpaToCompetency(gpa);
       return {
@@ -182,11 +184,11 @@ export async function GET(req: Request) {
 
     function overallGradeOf(c: StudentComputed): Grade {
       const avg = c.subjectsTaken > 0 ? c.totalScore / c.subjectsTaken : 0;
-      return scoreToGrade(avg);
+      return scoreToGrade(avg, scale);
     }
 
     // ----- Core subject risk panels (Kiswahili, Historia) -----
-    const coreSubjects = subjectList.filter((s) => isCoreSubject(s.name));
+    const coreSubjects = subjectList.filter((s) => isCoreSubject(s.name, scale));
     const coreRisk = coreSubjects.map((subj) => {
       const rows = computed
         .map((c) => {

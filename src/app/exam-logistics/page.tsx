@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import AppShell from "@/components/AppShell";
+import AnswerBookletTab from "@/components/exam-logistics/AnswerBookletTab";
+import CalTab from "@/components/exam-logistics/CalTab";
 import ExamNumbersTab from "@/components/exam-logistics/ExamNumbersTab";
+import IsalTab from "@/components/exam-logistics/IsalTab";
 import SittingPlanTab from "@/components/exam-logistics/SittingPlanTab";
 import StudentIdCardsTab from "@/components/exam-logistics/StudentIdCardsTab";
-import { BrandPageHeader, Card, EmptyState } from "@/components/ui";
+import { BrandPageHeader, Card } from "@/components/ui";
 import { cls } from "@/lib/utils";
 
 type TabKey = "idcards" | "examno" | "booklet" | "sitting" | "isal" | "cal";
@@ -21,7 +24,6 @@ const TABS: { key: TabKey; label: string; icon: string; blurb: string }[] = [
 
 export default function ExamLogisticsPage() {
   const [tab, setTab] = useState<TabKey>("idcards");
-  const current = TABS.find((t) => t.key === tab) ?? TABS[0];
 
   return (
     <AppShell permission="examlogistics.manage">
@@ -59,8 +61,12 @@ export default function ExamLogisticsPage() {
           <ExamNumbersTab />
         ) : tab === "sitting" ? (
           <SittingPlanTab />
+        ) : tab === "isal" ? (
+          <IsalTab />
+        ) : tab === "cal" ? (
+          <CalTab />
         ) : (
-          <EmptyState icon={current.icon} title={`${current.label}: coming next`} message={current.blurb} />
+          <AnswerBookletTab />
         )}
       </Card>
     </AppShell>

@@ -14,9 +14,11 @@ import {
   TABLE_LABELS,
   TABLE_POSITIONS,
   assignSeats,
-  defaultRows,
   minRooms,
+  parseColCounts,
+  roomStudents,
   sortByExamNumber,
+  splitColumns,
   splitEvenly,
   validateRooms,
   type DoorPosition,
@@ -28,33 +30,39 @@ import { putJSON, useFetch } from "@/lib/utils";
 
 type ClassRow = { id: number; name: string; section: string; studentCount: number; numberedCount: number; hasPlan: boolean };
 type Student = { id: number; name: string; gender: "male" | "female"; examNumber: string | null };
-type SavedRoom = { roomNo: number; studentCount: number; rows: number; cols: number; aisleEvery: number; door: string; table: string; seats: { row: number; col: number; studentId: number }[] };
+type SavedRoom = { roomNo: number; studentCount: number; colCounts: number[]; aisleEvery: number; door: string; table: string; seats: { row: number; col: number; studentId: number }[] };
+type Saved = { updatedAt: string; examTitle: string; examBoard: string; examName: string; district: string; centreNo: string; rooms: SavedRoom[] };
 type Base = { maxPerRoom: number; classes: ClassRow[] };
-type Roster = Base & { students: Student[]; saved: { updatedAt: string; examTitle: string; district: string; centreNo: string; rooms: SavedRoom[] } | null };
-type Draft = { count: string; rows: string; cols: string; aisle: string; door: DoorPosition; table: TablePosition };
-type Meta = { title?: string; district?: string; centre?: string };
+type Roster = Base & { students: Student[]; saved: Saved | null };
+type Draft = { counts: string; aisle: string; door: DoorPosition; table: TablePosition };
+type Meta = { title?: string; board?: string; examName?: string; district?: string; centre?: string };
 type Msg = { text: string; ok: boolean } | null;
 
 const API = "/api/exam-logistics/sitting-plan";
+const BOARDS = ["NECTA", "TAHOSA", "TAHISCO", "CSSC", "CASA"];
+const EXAM_NAMES: [string, string][] = [
+  ["FTNA", "Form Two National Assessment"],
+  ["CSEE", "Certificate of Secondary Education Examination"],
+  ["RMES", "Regional Mock Examination Assessment"],
+  ["DMES", "District Mock Examination Assessment"],
+  ["Joint Examination Assessment", ""],
+  ["Post Mock Examination Assessment", ""],
+];
 
 function defaultDrafts(total: number, rooms: number): Draft[] {
   return splitEvenly(total, rooms).map((count) => ({
-    count: String(count),
-    rows: String(defaultRows(count, DEFAULT_COLS)),
-    cols: String(DEFAULT_COLS),
+    counts: splitColumns(count, DEFAULT_COLS).join(","),
     aisle: String(DEFAULT_AISLE_EVERY),
-    door: "back-right",
+    door: "front-left",
     table: "front-center",
   }));
 }
 
 function savedToDrafts(saved: SavedRoom[]): Draft[] {
   return saved.map((r) => ({
-    count: String(r.studentCount),
-    rows: String(r.rows),
-    cols: String(r.cols),
+    counts: r.colCounts.join(","),
     aisle: String(r.aisleEvery ?? DEFAULT_AISLE_EVERY),
-    door: (DOOR_POSITIONS as readonly string[]).includes(r.door) ? (r.door as DoorPosition) : "back-right",
+    door: (DOOR_POSITIONS as readonly string[]).includes(r.door) ? (r.door as DoorPosition) : "front-left",
     table: (TABLE_POSITIONS as readonly string[]).includes(r.table) ? (r.table as TablePosition) : "front-center",
   }));
 }
@@ -78,17 +86,23 @@ export default function SittingPlanTab() {
   const className = cls ? (cls.section ? `${cls.name} (${cls.section})` : cls.name) : "";
 
   const drafts: Draft[] = draft ?? (roster?.saved ? savedToDrafts(roster.saved.rooms) : defaultDrafts(total, minRooms(total)));
-  const parsed: RoomConfig[] = drafts.map((d) => ({ studentCount: Number(d.count), rows: Number(d.rows), cols: Number(d.cols), aisleEvery: Number(d.aisle), door: d.door, table: d.table }));
+  const parsed: RoomConfig[] = drafts.map((d) => ({ colCounts: parseColCounts(d.counts), aisleEvery: Number(d.aisle), door: d.door, table: d.table }));
   const problem = total === 0 ? null : validateRooms(parsed, total);
+  const assigned = parsed.reduce((sum, r) => sum + (r.colCounts.every(Number.isInteger) ? roomStudents(r) : 0), 0);
 
   // Header fields. District starts from the council name (ROMBO DISTRICT COUNCIL -> ROMBO); everything can be typed over.
   const councilDistrict = (identityFetch.data?.councilName ?? "").replace(/\s*(district\s+)?council\s*$/i, "").trim();
-  const examTitle = metaDraft.title ?? roster?.saved?.examTitle ?? "";
-  const district = metaDraft.district ?? (roster?.saved?.district || councilDistrict);
-  const centreNo = metaDraft.centre ?? roster?.saved?.centreNo ?? "";
+  const saved = roster?.saved ?? null;
+  const examTitle = metaDraft.title ?? saved?.examTitle ?? "";
+  const board = metaDraft.board ?? saved?.examBoard ?? "";
+  const examName = metaDraft.examName ?? saved?.examName ?? "";
+  const district = metaDraft.district ?? (saved?.district || councilDistrict);
+  const centreNo = metaDraft.centre ?? saved?.centreNo ?? "";
   const schoolName = identityFetch.data?.schoolName ?? "";
-  const headerHtml = examSheetHeaderHtml({ title: examTitle.trim(), schoolName, className, district: district.trim(), centreNo: centreNo.trim() });
+  const headerFor = (roomNo: number) =>
+    examSheetHeaderHtml({ title: examTitle.trim(), schoolName, className, district: district.trim(), centreNo: centreNo.trim(), board: board.trim(), examName: examName.trim(), roomNo });
 
+  const parsedKey = JSON.stringify(parsed);
   const seated = useMemo(() => {
     if (problem || unnumbered > 0 || total === 0) return null;
     const sorted = sortByExamNumber(students.filter((s): s is Student & { examNumber: string } => !!s.examNumber));
@@ -102,26 +116,24 @@ export default function SittingPlanTab() {
       }
       return cells;
     });
-    // parsed is rebuilt each render; JSON key keeps the memo stable
+    // parsed is rebuilt each render; parsedKey keeps the memo stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [problem, unnumbered, total, students, JSON.stringify(parsed)]);
+  }, [problem, unnumbered, total, students, parsedKey]);
 
-  const notInSaved = roster?.saved && !draft
-    ? students.filter((s) => !roster.saved?.rooms.some((r) => r.seats.some((x) => x.studentId === s.id))).length
-    : 0;
+  const notInSaved =
+    saved && !draft ? students.filter((s) => !saved.rooms.some((r) => r.seats.some((x) => x.studentId === s.id))).length : 0;
 
   function update(i: number, patch: Partial<Draft>) {
     setMsg(null);
     setDraft(drafts.map((d, idx) => (idx === i ? { ...d, ...patch } : d)));
   }
 
-  function changeCount(i: number, value: string) {
+  /** Typing a number of students for a room shares them evenly over the same columns. */
+  function changeStudents(i: number, value: string) {
     const n = Number(value);
-    const cols = Number(drafts[i].cols) || DEFAULT_COLS;
-    const rows = Number(drafts[i].rows) || 1;
-    // keep the room big enough for its students
-    const needRows = Number.isInteger(n) && n > 0 ? defaultRows(n, cols) : rows;
-    update(i, { count: value, rows: String(Math.max(rows, needRows)) });
+    if (!Number.isInteger(n) || n < 1) return;
+    const cols = parseColCounts(drafts[i].counts).length || DEFAULT_COLS;
+    update(i, { counts: splitColumns(n, cols).join(",") });
   }
 
   function changeRoomCount(k: number) {
@@ -134,7 +146,15 @@ export default function SittingPlanTab() {
     setBusy(true);
     setMsg(null);
     try {
-      await putJSON(API, { classId: Number(classId), examTitle: examTitle.trim(), district: district.trim(), centreNo: centreNo.trim(), rooms: parsed });
+      await putJSON(API, {
+        classId: Number(classId),
+        examTitle: examTitle.trim(),
+        examBoard: board.trim(),
+        examName: examName.trim(),
+        district: district.trim(),
+        centreNo: centreNo.trim(),
+        rooms: parsed,
+      });
       setDraft(null);
       setMetaDraft({});
       setMsg({ text: "✅ Sitting plan saved.", ok: true });
@@ -151,7 +171,7 @@ export default function SittingPlanTab() {
     if (!seated || !examTitle.trim()) return;
     const pages = seated.map(
       (cells, i) =>
-        `<div class="xl-page">${headerHtml}${roomPlanHtml({ className, roomNo: i + 1, totalRooms: seated.length, config: parsed[i], cells })}${SITTING_PLAN_FOOTER_HTML}</div>`,
+        `<div class="xl-page">${headerFor(i + 1)}${roomPlanHtml({ roomNo: i + 1, totalRooms: seated.length, config: parsed[i], cells })}${SITTING_PLAN_FOOTER_HTML}</div>`,
     );
     openExamLogisticsPrintWindow(pages.join(""), { title: `Sitting Plan ${className}`, orientation: "portrait", extraCss: SITTING_PLAN_CSS });
   }
@@ -216,7 +236,7 @@ export default function SittingPlanTab() {
           ) : (
             <>
               <p className="text-sm text-slate-600">
-                <b className="text-slate-800">{total} students</b> in {className}, seated by examination number, row by row (front row first, left to right). A room holds at most {MAX_PER_ROOM}.
+                <b className="text-slate-800">{total} students</b> in {className}, seated by examination number. Numbers snake through the room: the first column runs down, the next one up, and so on. A room holds at most {MAX_PER_ROOM}. When a room is full, the next students go to the next room.
               </p>
               {notInSaved > 0 && (
                 <p className="rounded-xl bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800">
@@ -224,9 +244,9 @@ export default function SittingPlanTab() {
                 </p>
               )}
 
-              <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-3">
-                <label className="block text-xs font-bold text-slate-500 sm:col-span-3">
-                  Examination name (printed at the top, type it)
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2">
+                <label className="block text-xs font-bold text-slate-500 sm:col-span-2">
+                  Examination title (printed at the top, type it)
                   <input
                     className={`${inputCls} mt-1`}
                     value={examTitle}
@@ -234,6 +254,26 @@ export default function SittingPlanTab() {
                     placeholder="e.g. FORM TWO MOCK EXAMINATION 2026"
                     onChange={(e) => setMetaDraft({ ...metaDraft, title: e.target.value })}
                   />
+                </label>
+                <label className="block text-xs font-bold text-slate-500">
+                  Examination board (choose or type)
+                  <input className={`${inputCls} mt-1`} list="sp-boards" value={board} maxLength={60} placeholder="e.g. NECTA" onChange={(e) => setMetaDraft({ ...metaDraft, board: e.target.value })} />
+                  <datalist id="sp-boards">
+                    {BOARDS.map((b) => (
+                      <option key={b} value={b} />
+                    ))}
+                  </datalist>
+                </label>
+                <label className="block text-xs font-bold text-slate-500">
+                  Examination name (choose or type)
+                  <input className={`${inputCls} mt-1`} list="sp-exam-names" value={examName} maxLength={150} placeholder="e.g. DMES" onChange={(e) => setMetaDraft({ ...metaDraft, examName: e.target.value })} />
+                  <datalist id="sp-exam-names">
+                    {EXAM_NAMES.map(([v, label]) => (
+                      <option key={v} value={v}>
+                        {label}
+                      </option>
+                    ))}
+                  </datalist>
                 </label>
                 <label className="block text-xs font-bold text-slate-500">
                   District
@@ -246,54 +286,71 @@ export default function SittingPlanTab() {
               </div>
 
               <div className="space-y-3">
-                {drafts.map((d, i) => (
-                  <div key={i} className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-4">
-                    <p className="col-span-2 text-sm font-extrabold text-slate-800 sm:col-span-4">Room {i + 1}</p>
-                    <label className="block text-xs font-bold text-slate-500">
-                      Students
-                      <input className={`${inputCls} mt-1`} type="number" min={1} max={MAX_PER_ROOM} value={d.count} onChange={(e) => changeCount(i, e.target.value)} />
-                    </label>
-                    <label className="block text-xs font-bold text-slate-500">
-                      Rows
-                      <input className={`${inputCls} mt-1`} type="number" min={1} max={20} value={d.rows} onChange={(e) => update(i, { rows: e.target.value })} />
-                    </label>
-                    <label className="block text-xs font-bold text-slate-500">
-                      Columns
-                      <input className={`${inputCls} mt-1`} type="number" min={1} max={20} value={d.cols} onChange={(e) => update(i, { cols: e.target.value })} />
-                    </label>
-                    <label className="block text-xs font-bold text-slate-500">
-                      Aisle after every
-                      <select className={`${inputCls} mt-1`} value={d.aisle} onChange={(e) => update(i, { aisle: e.target.value })}>
-                        <option value="0">No aisle</option>
-                        {[1, 2, 3, 4].map((n) => (
-                          <option key={n} value={n}>
-                            {n} column{n === 1 ? "" : "s"}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="col-span-2 block text-xs font-bold text-slate-500">
-                      Door
-                      <select className={`${inputCls} mt-1`} value={d.door} onChange={(e) => update(i, { door: e.target.value as DoorPosition })}>
-                        {DOOR_POSITIONS.map((p) => (
-                          <option key={p} value={p}>
-                            {DOOR_LABELS[p]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="col-span-2 block text-xs font-bold text-slate-500">
-                      Invigilation table + chair
-                      <select className={`${inputCls} mt-1`} value={d.table} onChange={(e) => update(i, { table: e.target.value as TablePosition })}>
-                        {TABLE_POSITIONS.map((p) => (
-                          <option key={p} value={p}>
-                            {TABLE_LABELS[p]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                ))}
+                {drafts.map((d, i) => {
+                  const counts = parsed[i].colCounts;
+                  const valid = counts.length > 0 && counts.every(Number.isInteger);
+                  return (
+                    <div key={i} className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-4">
+                      <p className="col-span-2 text-sm font-extrabold text-slate-800 sm:col-span-4">
+                        Room {i + 1}
+                        {valid && (
+                          <span className="ml-2 text-xs font-bold text-slate-500">
+                            {roomStudents(parsed[i])} students · {counts.length} columns
+                          </span>
+                        )}
+                      </p>
+                      <label className="block text-xs font-bold text-slate-500">
+                        Students
+                        <input
+                          className={`${inputCls} mt-1`}
+                          type="number"
+                          min={1}
+                          max={MAX_PER_ROOM}
+                          value={valid ? roomStudents(parsed[i]) : ""}
+                          onChange={(e) => changeStudents(i, e.target.value)}
+                        />
+                      </label>
+                      <label className="col-span-2 block text-xs font-bold text-slate-500">
+                        Seats in each column (first to last, like 7,8,8,8,9)
+                        <input className={`${inputCls} mt-1`} value={d.counts} onChange={(e) => update(i, { counts: e.target.value })} />
+                      </label>
+                      <label className="block text-xs font-bold text-slate-500">
+                        Aisle after every
+                        <select className={`${inputCls} mt-1`} value={d.aisle} onChange={(e) => update(i, { aisle: e.target.value })}>
+                          <option value="0">No aisle</option>
+                          {[1, 2, 3, 4].map((n) => (
+                            <option key={n} value={n}>
+                              {n} column{n === 1 ? "" : "s"}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="col-span-2 block text-xs font-bold text-slate-500">
+                        Door
+                        <select className={`${inputCls} mt-1`} value={d.door} onChange={(e) => update(i, { door: e.target.value as DoorPosition })}>
+                          {DOOR_POSITIONS.map((p) => (
+                            <option key={p} value={p}>
+                              {DOOR_LABELS[p]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="col-span-2 block text-xs font-bold text-slate-500">
+                        Invigilation table + chair
+                        <select className={`${inputCls} mt-1`} value={d.table} onChange={(e) => update(i, { table: e.target.value as TablePosition })}>
+                          {TABLE_POSITIONS.map((p) => (
+                            <option key={p} value={p}>
+                              {TABLE_LABELS[p]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  );
+                })}
+                <p className="text-xs font-semibold text-slate-500">
+                  Seated in the rooms: {assigned} of {total}
+                </p>
               </div>
 
               {problem && <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700">{problem}</p>}
@@ -306,19 +363,20 @@ export default function SittingPlanTab() {
                 <button onClick={print} disabled={!seated || !examTitle.trim()} className={btnGhost}>
                   🖨️ Print
                 </button>
-                {!examTitle.trim() && <span className="self-center text-xs text-amber-700">Type the examination name to print.</span>}
-                {roster.saved && !draft && <span className="self-center text-xs text-slate-500">Showing the saved plan.</span>}
+                {!examTitle.trim() && <span className="self-center text-xs text-amber-700">Type the examination title to print.</span>}
+                {saved && !draft && <span className="self-center text-xs text-slate-500">Showing the saved plan.</span>}
               </div>
 
               {seated && (
                 <div className="space-y-6">
                   <style>{SITTING_PLAN_CSS}</style>
-                  {examTitle.trim() && <div className="rounded-xl border border-slate-200 bg-white p-4" dangerouslySetInnerHTML={{ __html: headerHtml }} />}
                   {seated.map((cells, i) => (
                     <div
                       key={i}
                       className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-4"
-                      dangerouslySetInnerHTML={{ __html: roomPlanHtml({ className, roomNo: i + 1, totalRooms: seated.length, config: parsed[i], cells }) }}
+                      dangerouslySetInnerHTML={{
+                        __html: (examTitle.trim() ? headerFor(i + 1) : "") + roomPlanHtml({ roomNo: i + 1, totalRooms: seated.length, config: parsed[i], cells }),
+                      }}
                     />
                   ))}
                 </div>

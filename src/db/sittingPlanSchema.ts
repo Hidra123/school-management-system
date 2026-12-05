@@ -11,6 +11,8 @@ export const sittingPlans = pgTable("sitting_plans", {
     .references(() => classes.id, { onDelete: "cascade" }),
   // Printed at the top of the plan; typed by the user (e.g. FORM TWO MOCK EXAMINATION 2026).
   examTitle: varchar("exam_title", { length: 150 }).notNull().default(""),
+  examBoard: varchar("exam_board", { length: 60 }).notNull().default(""),
+  examName: varchar("exam_name", { length: 150 }).notNull().default(""),
   district: varchar("district", { length: 100 }).notNull().default(""),
   centreNo: varchar("centre_no", { length: 30 }).notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -27,6 +29,8 @@ export const sittingPlanRooms = pgTable("sitting_plan_rooms", {
   colsCount: integer("cols_count").notNull(),
   // Walking aisle after every this many columns (0 = none).
   aisleEvery: integer("aisle_every").notNull().default(2),
+  // Seats in each column, e.g. "7,8,8,8,9" (rows_count = the longest column, cols_count = number of columns).
+  colCounts: varchar("col_counts", { length: 200 }).notNull().default(""),
   doorPosition: varchar("door_position", { length: 12 }).notNull().default("back-right"),
   tablePosition: varchar("table_position", { length: 12 }).notNull().default("front-center"),
 });

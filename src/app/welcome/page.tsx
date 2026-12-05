@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import WelcomePage from "@/components/welcome/WelcomePage";
 
 export const metadata: Metadata = {
-  title: { absolute: "ORSMS | Smart Education. Better Future." },
+  title: { absolute: "ShuleHub | Smart Education. Better Future." },
   description:
-    "ORSMS — Smart Education. Better Future. A digital school management platform for students, teachers, attendance, results and school communication.",
+    "ShuleHub — Smart Education. Better Future. A digital school management platform for students, teachers, attendance, results and school communication.",
 };
 
 export default function WelcomeRoute() {

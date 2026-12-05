@@ -45,6 +45,25 @@ function ChevronIcon({ open }: { open: boolean }) {
   );
 }
 
+// Logout icon (door with arrow), shared by the desktop footer and the mobile header
+function LogoutIcon({ size = 17 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+    </svg>
+  );
+}
+
 // Group definitions with clean icons and colors
 const GROUP_CONFIG: Record<
   string,
@@ -357,8 +376,10 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
           </div>
           <button
             onClick={logout}
-            className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition"
+            aria-label="Logout"
+            className="flex items-center gap-1.5 rounded-full bg-gradient-to-br from-rose-500 to-red-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-lg shadow-red-950/40 ring-1 ring-white/25 transition hover:from-rose-400 hover:to-red-500 active:scale-95"
           >
+            <LogoutIcon size={14} />
             Logout
           </button>
         </div>
@@ -457,20 +478,10 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
               <button
                 onClick={logout}
                 title="Logout of TSC-smstz"
-                className="rounded-xl p-2 text-indigo-200 transition hover:bg-white/10 hover:text-white"
+                aria-label="Logout"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-lg shadow-red-950/40 ring-1 ring-white/25 transition hover:-translate-y-0.5 hover:from-rose-400 hover:to-red-500 hover:shadow-red-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200 active:translate-y-0 active:scale-95"
               >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
-                </svg>
+                <LogoutIcon size={18} />
               </button>
             </div>
           )}

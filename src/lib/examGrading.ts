@@ -3,12 +3,33 @@
 
 export type Grade = "A" | "B" | "C" | "D" | "F";
 
-/** Score (0-100) → letter grade. Standard O-Level secondary boundaries. */
-export function scoreToGrade(score: number): Grade {
-  if (score >= 75) return "A";
-  if (score >= 65) return "B";
-  if (score >= 45) return "C";
-  if (score >= 30) return "D";
+/**
+ * Editable boundaries (set by Admin in System Settings, one set per academic year).
+ * Letters A–F, points 1–5 and the division names stay fixed (NECTA).
+ */
+export type GradingScale = {
+  /** Lowest score for A, B, C and D. Any score below D is F. */
+  gradeMins: { A: number; B: number; C: number; D: number };
+  /** Highest points (scaled to 7 subjects) allowed for Division I, II, III and IV. */
+  divisionMax: { I: number; II: number; III: number; IV: number };
+  /** Lower-case words; a subject whose name contains one of them is a core subject. */
+  coreKeywords: string[];
+};
+
+/** Used when no scale has been saved yet (the long-standing O-Level boundaries). */
+export const DEFAULT_GRADING_SCALE: GradingScale = {
+  gradeMins: { A: 75, B: 65, C: 45, D: 30 },
+  divisionMax: { I: 17, II: 21, III: 25, IV: 33 },
+  coreKeywords: ["kiswahili", "historia"],
+};
+
+/** Score (0-100) → letter grade. */
+export function scoreToGrade(score: number, scale: GradingScale = DEFAULT_GRADING_SCALE): Grade {
+  const m = scale.gradeMins;
+  if (score >= m.A) return "A";
+  if (score >= m.B) return "B";
+  if (score >= m.C) return "C";
+  if (score >= m.D) return "D";
   return "F";
 }
 
@@ -17,8 +38,8 @@ export function gradeToPoint(grade: Grade): number {
   return { A: 1, B: 2, C: 3, D: 4, F: 5 }[grade];
 }
 
-export function scoreToPoint(score: number): number {
-  return gradeToPoint(scoreToGrade(score));
+export function scoreToPoint(score: number, scale: GradingScale = DEFAULT_GRADING_SCALE): number {
+  return gradeToPoint(scoreToGrade(score, scale));
 }
 
 /** Human remark for a single subject score. */
@@ -43,13 +64,18 @@ export type Division = "I" | "II" | "III" | "IV" | "0";
  * must land in Division 0, not a passing division, which a naive raw-sum
  * comparison against fixed boundaries would incorrectly produce.
  */
-export function pointsToDivision(totalPoints: number, subjectCount: number): Division {
+export function pointsToDivision(
+  totalPoints: number,
+  subjectCount: number,
+  scale: GradingScale = DEFAULT_GRADING_SCALE,
+): Division {
   if (subjectCount === 0) return "0";
   const scaledPoints = (totalPoints / subjectCount) * 7;
-  if (scaledPoints <= 17) return "I";
-  if (scaledPoints <= 21) return "II";
-  if (scaledPoints <= 25) return "III";
-  if (scaledPoints <= 33) return "IV";
+  const d = scale.divisionMax;
+  if (scaledPoints <= d.I) return "I";
+  if (scaledPoints <= d.II) return "II";
+  if (scaledPoints <= d.III) return "III";
+  if (scaledPoints <= d.IV) return "IV";
   return "0";
 }
 
@@ -71,11 +97,11 @@ export function gpaToCompetency(gpa: number): { grade: Grade; label: string } {
  * these are flagged for mandatory academic intervention regardless of their
  * overall division. Matched case-insensitively against the subject name.
  */
-export const CORE_SUBJECT_KEYWORDS = ["kiswahili", "historia"];
+export const CORE_SUBJECT_KEYWORDS = DEFAULT_GRADING_SCALE.coreKeywords;
 
-export function isCoreSubject(subjectName: string): boolean {
+export function isCoreSubject(subjectName: string, scale: GradingScale = DEFAULT_GRADING_SCALE): boolean {
   const n = subjectName.toLowerCase();
-  return CORE_SUBJECT_KEYWORDS.some((k) => n.includes(k));
+  return scale.coreKeywords.some((k) => k && n.includes(k));
 }
 
 export function behaviorScaleLabel(letter: string): string {

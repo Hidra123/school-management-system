@@ -4,7 +4,7 @@ import { classes, exams, grades, students, subjects } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
 import { loadGradingScale } from "@/lib/gradingScaleServer";
 import { getSessionUser, requirePermission } from "@/lib/auth";
-import { gradeRemark, pointsToDivision, scoreToGrade, scoreToPoint } from "@/lib/examGrading";
+import { divisionResult, gradeRemark, scoreToGrade, scoreToPoint } from "@/lib/examGrading";
 
 export const dynamic = "force-dynamic";
 
@@ -59,8 +59,8 @@ export async function GET(req: Request) {
 
     const total = subjectRows.reduce((s, r) => s + r.score, 0);
     const average = subjectRows.length > 0 ? total / subjectRows.length : 0;
-    const totalPoints = subjectRows.reduce((s, r) => s + r.points, 0);
-    const division = pointsToDivision(totalPoints, subjectRows.length, scale);
+    // Division and Points use the best N subjects (see divisionResult).
+    const { totalPoints, division } = divisionResult(subjectRows.map((r) => r.points), scale);
     const overallGrade = scoreToGrade(average, scale);
 
     // ----- Position within class for this exam (rank by total points, then total score) -----
@@ -76,20 +76,20 @@ export async function GET(req: Request) {
               .select({ studentId: grades.studentId, score: grades.score })
               .from(grades)
               .where(eq(grades.examId, examId));
-      const byStudent = new Map<number, { totalScore: number; totalPoints: number; count: number }>();
-      for (const cid of classmateIds) byStudent.set(cid, { totalScore: 0, totalPoints: 0, count: 0 });
+      const byStudent = new Map<number, { totalScore: number; points: number[] }>();
+      for (const cid of classmateIds) byStudent.set(cid, { totalScore: 0, points: [] });
       for (const g of classGrades) {
         const bucket = byStudent.get(g.studentId);
         if (!bucket) continue;
         bucket.totalScore += g.score;
-        bucket.totalPoints += scoreToPoint(g.score, scale);
-        bucket.count += 1;
+        bucket.points.push(scoreToPoint(g.score, scale));
       }
       const ranked = Array.from(byStudent.entries())
-        .filter(([, v]) => v.count > 0)
-        .sort((a, b) => a[1].totalPoints - b[1].totalPoints || b[1].totalScore - a[1].totalScore);
+        .filter(([, v]) => v.points.length > 0)
+        .map(([id, v]) => ({ id, totalScore: v.totalScore, rankPoints: divisionResult(v.points, scale).rankPoints }))
+        .sort((a, b) => a.rankPoints - b.rankPoints || b.totalScore - a.totalScore);
       outOf = ranked.length;
-      const idx = ranked.findIndex(([id]) => id === studentId);
+      const idx = ranked.findIndex((r) => r.id === studentId);
       position = idx >= 0 ? idx + 1 : ranked.length + 1;
     }
 

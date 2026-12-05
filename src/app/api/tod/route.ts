@@ -168,18 +168,15 @@ export async function POST(req: Request) {
   const headComment = typeof body.headComment === "string" ? body.headComment.trim() : "";
   const todSignature = typeof body.todSignature === "string" ? body.todSignature.trim() : "";
   const headSignature = typeof body.headSignature === "string" ? body.headSignature.trim() : "";
-  const headmasterName =
-    typeof body.headmasterName === "string" ? body.headmasterName.trim() : "Saidi Rashid Mpambika";
-  const councilName =
-    typeof body.councilName === "string" ? body.councilName.trim() : "ROMBO DISTRICT COUNCIL";
-  const schoolName =
-    typeof body.schoolName === "string" ? body.schoolName.trim() : "MANGI WINGIA SECONDARY SCHOOL";
-  const motto =
-    typeof body.motto === "string"
-      ? body.motto.trim()
-      : "MANGI WINGIA SECONDARY SCHOOL: Honor All Build Together";
-
   try {
+    // Names not sent by the form come from System Settings.
+    const school = await ensureAppSettings();
+    const headmasterName =
+      typeof body.headmasterName === "string" ? body.headmasterName.trim() : school.headOfSchoolName;
+    const councilName = typeof body.councilName === "string" ? body.councilName.trim() : school.councilName;
+    const schoolName = typeof body.schoolName === "string" ? body.schoolName.trim() : school.schoolName;
+    const motto = typeof body.motto === "string" ? body.motto.trim() : school.motto;
+
     const [existing] = await db
       .select({ id: todReports.id })
       .from(todReports)

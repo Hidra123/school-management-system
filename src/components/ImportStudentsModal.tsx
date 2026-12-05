@@ -128,7 +128,7 @@ export default function ImportStudentsModal({
     ws["!cols"] = headers.map(() => ({ wch: 16 }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Students");
-    XLSX.writeFile(wb, "ShuleHub-Students-Template.xlsx");
+    XLSX.writeFile(wb, "TSC-smstz-Students-Template.xlsx");
   }
 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {

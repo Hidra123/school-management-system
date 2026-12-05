@@ -22,7 +22,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 text-3xl text-white shadow-lg shadow-blue-900/15">
             🎓
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">TanzaniaSchoolCloud-TSC</h1>
+          <h1 className="text-3xl font-extrabold text-slate-900">TSC-smstz</h1>
           <p className="mt-1 text-sm text-slate-500">School Management System</p>
           {brandFetch.data?.schoolName && (
             <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-400">{brandFetch.data.schoolName}</p>

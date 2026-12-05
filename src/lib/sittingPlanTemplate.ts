@@ -35,6 +35,8 @@ export function examSheetHeaderHtml(a: {
   centreNo: string;
   board: string;
   examName: string;
+  subject: string;
+  code: string;
   roomNo: number;
 }): string {
   const e = escapeHtml;
@@ -47,8 +49,8 @@ export function examSheetHeaderHtml(a: {
     field("Centre No:", a.centreNo) +
     field("Examination board:", a.board) +
     field("Examination name:", a.examName) +
-    field("Subject:", "") +
-    field("Code No:", "") +
+    field("Subject:", a.subject) +
+    field("Code No:", a.code) +
     `</div><div class="sp-roombox">Sitting plan: Room ${String(a.roomNo).padStart(2, "0")}</div>`
   );
 }

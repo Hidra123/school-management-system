@@ -59,7 +59,7 @@ function BrandMark() {
 function BrandText() {
   return (
     <div>
-      <div className="brand-name">ORSMS</div>
+      <div className="brand-name">ShuleHub</div>
       <div className="brand-tag">Smart Education. Better Future.</div>
     </div>
   );
@@ -136,7 +136,7 @@ function StaffLoginModal({ onClose }: { onClose: () => void }) {
         </button>
 
         <div className="relative mb-5 pr-12">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-200">ORSMS secure portal</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-200">ShuleHub secure portal</p>
           <h2 id="staff-login-title" className="mt-1 text-2xl font-extrabold text-white">
             Staff Login
           </h2>
@@ -166,6 +166,7 @@ export default function WelcomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [counts, setCounts] = useState<Counts | null>(null);
+  const [motto, setMotto] = useState("");
 
   const openLogin = useCallback(() => {
     setMenuOpen(false);
@@ -213,6 +214,7 @@ export default function WelcomePage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data?.counts) setCounts(data.counts as Counts);
+        if (!cancelled && typeof data?.motto === "string") setMotto(data.motto);
       })
       .catch(() => {});
     return () => {
@@ -251,7 +253,7 @@ export default function WelcomePage() {
         <div className="page">
           <header>
             <div className="nav">
-              <a className="brand" href="#home" aria-label="ORSMS Home">
+              <a className="brand" href="#home" aria-label="ShuleHub Home">
                 <BrandMark />
                 <BrandText />
               </a>
@@ -293,7 +295,7 @@ export default function WelcomePage() {
           </header>
 
           <main>
-            <section className="hero" id="home" aria-label="ORSMS African school image slider">
+            <section className="hero" id="home" aria-label="ShuleHub school image slider">
               <div className="slides">
                 {SLIDES.map((src, i) => (
                   <div
@@ -506,14 +508,7 @@ export default function WelcomePage() {
                 <a href="#home">Home</a> | <a href="#quote">About</a> | <a href="#features">Features</a> |{" "}
                 <a href="#footer">Contact</a>
               </div>
-              <div className="social">
-                <span>Connect With Us:</span>
-                <a href="#" aria-label="Facebook"><i className="fa-brands fa-facebook-f" /></a>
-                <a href="#" aria-label="YouTube"><i className="fa-brands fa-youtube" /></a>
-                <a href="#" aria-label="WhatsApp"><i className="fa-brands fa-whatsapp" /></a>
-                <a href="#" aria-label="Telegram"><i className="fa-brands fa-telegram" /></a>
-              </div>
-              <div className="motto">Excellence in Education</div>
+              {motto && <div className="motto">{motto}</div>}
             </div>
           </footer>
         </div>

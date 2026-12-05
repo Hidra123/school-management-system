@@ -719,6 +719,8 @@ export const gradingScales = pgTable("grading_scales", {
   academicYear: varchar("academic_year", { length: 10 }).notNull().unique(),
   // Comma-separated, lower-case words; a subject whose name contains one is a "core" subject.
   coreSubjectKeywords: varchar("core_subject_keywords", { length: 300 }).notNull().default("kiswahili,historia"),
+  // Division and Points are worked out from the student's best N subjects (NECTA uses 7).
+  divisionBestSubjects: integer("division_best_subjects").notNull().default(7),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

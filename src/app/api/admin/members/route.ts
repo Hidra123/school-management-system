@@ -2,10 +2,9 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { teachers, userPermissions, users } from "@/db/schema";
 import { createPasswordHash, getSessionUser, requireAdmin } from "@/lib/auth";
+import { getDefaultPassword } from "@/lib/defaultPassword";
 
 export const dynamic = "force-dynamic";
-
-const DEFAULT_PASSWORD = "shulehub2025";
 
 export async function GET() {
   const user = await getSessionUser();
@@ -49,7 +48,7 @@ export async function POST(req: Request) {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const username = typeof body.username === "string" ? body.username.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim() : "";
-  const password = typeof body.password === "string" && body.password.length >= 4 ? body.password : DEFAULT_PASSWORD;
+  const password = typeof body.password === "string" && body.password.length >= 4 ? body.password : await getDefaultPassword();
   const role = body.role === "admin" ? "admin" : "member";
   const permissions = Array.isArray(body.permissions) ? body.permissions : [];
 

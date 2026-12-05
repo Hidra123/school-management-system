@@ -23,18 +23,19 @@ export async function GET() {
   try {
     const years = await db.select().from(academicYears).orderBy(desc(academicYears.year));
 
-    // Ensure at least 2026 exists
-    let activeYear = "2026";
+    // Make sure at least one academic year exists (the first one is the current calendar year)
+    const currentCalendarYear = String(new Date().getFullYear());
+    let activeYear = currentCalendarYear;
     const activeRow = years.find((y) => y.isActive);
     if (activeRow) {
       activeYear = activeRow.year;
     } else if (years.length === 0) {
       const [inserted] = await db
         .insert(academicYears)
-        .values({ year: "2026", isActive: true, studentsArchived: 0 })
+        .values({ year: currentCalendarYear, isActive: true, studentsArchived: 0 })
         .returning();
       years.push(inserted);
-      activeYear = "2026";
+      activeYear = currentCalendarYear;
     }
 
     const allClasses = await db.select().from(classes);

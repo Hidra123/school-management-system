@@ -4,6 +4,7 @@ import { attendance, classes, students, teacherClasses, teachers, users } from "
 import { dbErrorResponse } from "@/lib/apiError";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 import { daysInMonth, ymd } from "@/lib/attendanceHelpers";
+import { loadAttendanceLevels } from "@/lib/attendanceLevelsServer";
 
 export const dynamic = "force-dynamic";
 
@@ -87,11 +88,12 @@ export async function GET(req: Request) {
       else if (r.status === "late") bucket.late++;
       byStudent.set(r.studentId, bucket);
     }
+    const levels = await loadAttendanceLevels();
     let atRiskCount = 0;
     for (const b of byStudent.values()) {
       if (b.sessions === 0) continue;
       const rate = ((b.present + b.late) / b.sessions) * 100;
-      if (rate < 75) atRiskCount++;
+      if (rate < levels.riskPct) atRiskCount++;
     }
 
     // ----- Class Teachers — attendance submission status for the chosen date -----
@@ -146,6 +148,7 @@ export async function GET(req: Request) {
       absentToday: schoolTotal.absent,
       attendanceRate: schoolRate,
       atRiskCount,
+      levels,
       perClass,
       schoolTotal: { ...schoolTotal, rate: schoolRate },
       classTeachers: classTeachersStatus,

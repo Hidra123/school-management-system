@@ -5,7 +5,7 @@ import { dbErrorResponse } from "@/lib/apiError";
 import { loadGradingScale } from "@/lib/gradingScaleServer";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 import { BEHAVIOR_CRITERIA, BEHAVIOR_LEVELS, mapToList, parseRatingsMap } from "@/lib/behavior";
-import { gradeRemark, pointsToDivision, scoreToGrade, scoreToPoint } from "@/lib/examGrading";
+import { divisionResult, gradeRemark, scoreToGrade, scoreToPoint } from "@/lib/examGrading";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +71,8 @@ export async function GET(req: Request) {
             return { subjectId: r.subjectId, subjectName: r.subjectName, score: r.score, grade, remark: gradeRemark(grade), points: scoreToPoint(r.score, scale) };
           });
         const total = subjectRows.reduce((sum, r) => sum + r.score, 0);
-        const totalPoints = subjectRows.reduce((sum, r) => sum + r.points, 0);
+        // Division and Points use the best N subjects (see divisionResult).
+        const { totalPoints, rankPoints, division } = divisionResult(subjectRows.map((r) => r.points), scale);
         const average = subjectRows.length > 0 ? total / subjectRows.length : 0;
         const overallGrade = scoreToGrade(average, scale);
         return {
@@ -84,10 +85,11 @@ export async function GET(req: Request) {
           subjectRows,
           total,
           totalPoints,
+          rankPoints,
           average: Math.round(average * 100) / 100,
           overallGrade,
           overallRemark: gradeRemark(overallGrade),
-          division: pointsToDivision(totalPoints, subjectRows.length, scale),
+          division,
           position: 0,
           outOf: 0,
           behavior: behaviorByStudent.get(s.id) ?? null,
@@ -96,7 +98,7 @@ export async function GET(req: Request) {
       .filter((c) => c.subjectRows.length > 0);
 
     // Position in class: fewer points first, then higher total score (same rule as the single report).
-    const ranked = [...built].sort((a, b) => a.totalPoints - b.totalPoints || b.total - a.total);
+    const ranked = [...built].sort((a, b) => a.rankPoints - b.rankPoints || b.total - a.total);
     ranked.forEach((c, i) => {
       c.position = i + 1;
       c.outOf = ranked.length;

@@ -367,7 +367,7 @@ export default function TimetablePage() {
         teacherId: editSlot.teacherId || null,
         customLabel: editSlot.customLabel || null,
         room: editSlot.room || null,
-        academicYear: data?.settings.academicYear || "2026",
+        academicYear: data?.settings.academicYear || undefined,
       });
       setEditSlot(null);
       timetableFetch.refresh();
@@ -387,7 +387,7 @@ export default function TimetablePage() {
         await delJSON(`/api/timetable/slot?id=${editSlot.slotId}`);
       } else {
         await delJSON(
-          `/api/timetable/slot?dayOfWeek=${editSlot.dayOfWeek}&period=${editSlot.period}&classId=${editSlot.classId}&academicYear=${data?.settings.academicYear || "2026"}`,
+          `/api/timetable/slot?dayOfWeek=${editSlot.dayOfWeek}&period=${editSlot.period}&classId=${editSlot.classId}&academicYear=${data?.settings.academicYear ?? ""}`,
         );
       }
       setEditSlot(null);

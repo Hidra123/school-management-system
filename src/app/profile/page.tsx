@@ -30,7 +30,7 @@ export default function ProfilePage() {
           <div className="text-sm">
             <p className="font-bold">First login detected</p>
             <p className="mt-0.5">
-              For security, you are required to replace the default password (<span className="font-mono font-semibold">shulehub2025</span>) with your own private password. Other pages will be unlocked once this is done.
+              For security, you are required to replace the default password you were given with your own private password. Other pages will be unlocked once this is done.
             </p>
           </div>
         </div>

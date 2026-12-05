@@ -223,7 +223,7 @@ export default function AdminSettingsPage() {
                 <input
                   value={form.schoolName}
                   onChange={(e) => setForm({ ...form, schoolName: e.target.value })}
-                  placeholder="e.g. MANGI WINGIA SECONDARY SCHOOL"
+                  placeholder="e.g. YOUR SECONDARY SCHOOL"
                   className={inputCls}
                 />
               </Field>
@@ -231,7 +231,7 @@ export default function AdminSettingsPage() {
                 <input
                   value={form.councilName}
                   onChange={(e) => setForm({ ...form, councilName: e.target.value })}
-                  placeholder="e.g. ROMBO DISTRICT COUNCIL"
+                  placeholder="e.g. YOUR DISTRICT COUNCIL"
                   className={inputCls}
                 />
               </Field>
@@ -239,7 +239,7 @@ export default function AdminSettingsPage() {
                 <input
                   value={form.motto}
                   onChange={(e) => setForm({ ...form, motto: e.target.value })}
-                  placeholder="e.g. Honor All Build Together"
+                  placeholder="e.g. Hard Work Brings Success"
                   className={inputCls}
                 />
               </Field>

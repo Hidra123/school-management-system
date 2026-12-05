@@ -336,7 +336,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
             </div>
             <div className="leading-tight">
               <p className="text-base font-extrabold text-white">
-                {isAcademicMaster ? "Academic Panel" : "ShuleHub"}
+                {isAcademicMaster ? "Academic Panel" : "TSC-smstz"}
               </p>
               <p className="text-[11px] font-medium text-blue-100">
                 {isAcademicMaster ? schoolName || "School SMS" : roleLabel}
@@ -395,7 +395,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
             </div>
             <div className="leading-tight min-w-0">
               <p className="flex items-center gap-1.5 truncate text-base font-black tracking-tight text-blue-800">
-                <span>{isAcademicMaster ? "Academic Panel" : "ShuleHub"}</span>
+                <span>{isAcademicMaster ? "Academic Panel" : "TSC-smstz"}</span>
               </p>
               <p className="truncate text-[11px] font-bold text-slate-500">
                 {isAcademicMaster ? (schoolName ? `School SMS · ${schoolName}` : "School SMS") : roleLabel}
@@ -444,7 +444,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
               </div>
               <button
                 onClick={logout}
-                title="Logout of ShuleHub"
+                title="Logout of TSC-smstz"
                 className="rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
               >
                 <svg

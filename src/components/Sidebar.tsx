@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { ADMIN_SIDEBAR, MEMBER_SIDEBAR } from "@/lib/permissions";
+import { memberNavFor } from "@/lib/memberNav";
 import { cls, useFetch } from "@/lib/utils";
 import {
   ACADEMIC_MESSAGES,
@@ -49,6 +50,11 @@ const GROUP_CONFIG: Record<
   string,
   { icon: string; defaultOpen?: boolean; accentBg?: string; dotColor?: string }
 > = {
+  "HOME BASE": { icon: "🏠", defaultOpen: true, accentBg: "from-blue-500/20 to-indigo-500/10", dotColor: "bg-blue-400" },
+  "MY CLASSROOM": { icon: "🏫", defaultOpen: true, accentBg: "from-amber-500/20 to-orange-500/10", dotColor: "bg-amber-400" },
+  "MY TEACHING": { icon: "👨‍🏫", defaultOpen: true, accentBg: "from-amber-500/20 to-orange-500/10", dotColor: "bg-amber-400" },
+  "DAILY ROUTINE": { icon: "🗓️", defaultOpen: true, accentBg: "from-emerald-500/20 to-teal-500/10", dotColor: "bg-emerald-400" },
+  "TEACHING & DUTIES": { icon: "📖", defaultOpen: true, accentBg: "from-sky-500/20 to-blue-500/10", dotColor: "bg-sky-400" },
   MAIN: { icon: "⚡", defaultOpen: true, accentBg: "from-blue-500/20 to-indigo-500/10", dotColor: "bg-blue-400" },
   "STUDENT MANAGEMENT": { icon: "👨‍🎓", defaultOpen: true, accentBg: "from-indigo-500/20 to-violet-500/10", dotColor: "bg-indigo-400" },
   "YEAR MANAGEMENT": { icon: "➔", defaultOpen: false, accentBg: "from-violet-500/20 to-purple-500/10", dotColor: "bg-violet-400" },
@@ -286,8 +292,15 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
     : isAdmin
       ? ADMIN_SIDEBAR.map((l) => ({ ...l }))
       : (() => {
+          const teacherNav = memberNavFor(user?.staffRole);
+          if (!isAcademicMaster && teacherNav) {
+            // Class Teacher / Subject Teacher: their own layout, filtered by permissions
+            return teacherNav
+              .filter((l) => l.perm === null || hasPerm(l.perm))
+              .map((l) => ({ href: l.href, label: l.label, icon: l.icon, group: l.group }));
+          }
           if (!isAcademicMaster) {
-            // Regular Teacher & Class Teacher: show their allowed permissions
+            // Other roles (old layout): Regular Teacher & Class Teacher: show their allowed permissions
             // plus Lesson Plans and Subject Log Book (marked with TIE badge for upcoming development)
             return MEMBER_SIDEBAR.filter(
               (l) =>
@@ -300,7 +313,6 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
               label: l.label,
               icon: l.icon,
               group: l.group,
-              tag: l.href === "/lesson-plans" || l.href === "/logbook" ? "TIE" : undefined,
             }));
           }
 

@@ -39,8 +39,6 @@ const ROLES = [
 
 const emptyForm = { name: "", username: "", email: "", password: "", selectedRole: "" };
 
-const DEFAULT_PASSWORD = "shulehub2025";
-
 /** Permission presets for roles that are not in ROLE_PRESETS (non-teaching staff). */
 const EXTRA_PRESETS: Record<string, readonly string[]> = {
   accountant: ["dashboard", "students.view", "classes.view", "messages.view", "messages.send", "profile.edit"],
@@ -59,6 +57,9 @@ export default function AssignmentsPage() {
   const [search, setSearch] = useState("");
 
   const { data, loading, error, refresh } = useFetch<Member[]>("/api/admin/members");
+  // Default password comes from System Settings (Admin only).
+  const defaultPwFetch = useFetch<{ defaultPassword: string }>("/api/admin/default-password");
+  const defaultPassword = defaultPwFetch.data?.defaultPassword ?? "…";
   const classesFetch = useFetch<ClassRow[]>("/api/classes");
   const subjectsFetch = useFetch<SubjectRow[]>("/api/subjects");
   const groups = getPermissionGroups();
@@ -264,8 +265,8 @@ export default function AssignmentsPage() {
             <Field label="Email">
               <input type="email" className={inputCls} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="john@school.com" />
             </Field>
-            <Field label={editing ? "New Password (blank = keep)" : `Password (blank = ${DEFAULT_PASSWORD})`}>
-              <input type="text" className={inputCls} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={form.password ? 4 : 0} placeholder={editing ? "Leave blank to keep" : DEFAULT_PASSWORD} autoComplete="new-password" />
+            <Field label={editing ? "New Password (blank = keep)" : `Password (blank = ${defaultPassword})`}>
+              <input type="text" className={inputCls} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={form.password ? 4 : 0} placeholder={editing ? "Leave blank to keep" : defaultPassword} autoComplete="new-password" />
             </Field>
           </div>
           {!editing && (

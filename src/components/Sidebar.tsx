@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { ADMIN_SIDEBAR, MEMBER_SIDEBAR } from "@/lib/permissions";
-import { cls } from "@/lib/utils";
+import { cls, useFetch } from "@/lib/utils";
 import {
   ACADEMIC_MESSAGES,
   ACADEMIC_PROFILE,
@@ -266,6 +266,8 @@ function AcademicNav({ pathname }: { pathname: string }) {
 export default function Sidebar({ locked = false }: { locked?: boolean }) {
   const pathname = usePathname();
   const { user, hasPerm, logout } = useAuth();
+  const brandFetch = useFetch<{ schoolName: string }>("/api/school-brand");
+  const schoolName = brandFetch.data?.schoolName ?? "";
 
   const isAdmin = user?.role === "admin";
   const isAcademicMaster = user?.staffRole === "academic_master";
@@ -337,7 +339,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
                 {isAcademicMaster ? "Academic Panel" : "ShuleHub"}
               </p>
               <p className="text-[11px] font-medium text-blue-100">
-                {isAcademicMaster ? "School SMS" : roleLabel}
+                {isAcademicMaster ? schoolName || "School SMS" : roleLabel}
               </p>
             </div>
           </div>
@@ -396,7 +398,7 @@ export default function Sidebar({ locked = false }: { locked?: boolean }) {
                 <span>{isAcademicMaster ? "Academic Panel" : "ShuleHub"}</span>
               </p>
               <p className="truncate text-[11px] font-bold text-slate-500">
-                {isAcademicMaster ? "School SMS · Mangi Wingia" : roleLabel}
+                {isAcademicMaster ? (schoolName ? `School SMS · ${schoolName}` : "School SMS") : roleLabel}
               </p>
             </div>
           </div>

@@ -3,20 +3,21 @@ import { db } from "@/db";
 import { attendance, classes, students } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
 import { getSessionUser, requirePermission } from "@/lib/auth";
-import { daysInMonth, ymd } from "@/lib/attendanceHelpers";
+import { daysInMonth, ymd, type AttendanceLevels } from "@/lib/attendanceHelpers";
+import { loadAttendanceLevels } from "@/lib/attendanceLevelsServer";
 
 export const dynamic = "force-dynamic";
 
-function riskLevel(rate: number): "Critical" | "At Risk" | "Needs Attention" | "Good" {
-  if (rate < 50) return "Critical";
-  if (rate < 75) return "At Risk";
-  if (rate < 85) return "Needs Attention";
+function riskLevel(rate: number, levels: AttendanceLevels): "Critical" | "At Risk" | "Needs Attention" | "Good" {
+  if (rate < levels.criticalPct) return "Critical";
+  if (rate < levels.riskPct) return "At Risk";
+  if (rate < levels.goodPct) return "Needs Attention";
   return "Good";
 }
 
 /**
  * Cross-class "at risk" student tracker — flags students whose attendance
- * rate for the chosen month is below 75%, across one class or the whole school.
+ * rate for the chosen month is below the "at-risk" level set in Settings, across one class or the whole school.
  */
 export async function GET(req: Request) {
   const user = await getSessionUser();
@@ -76,12 +77,13 @@ export async function GET(req: Request) {
       byStudent.set(r.studentId, bucket);
     }
 
+    const levels = await loadAttendanceLevels();
     const flagged = [];
     for (const s of studentRows) {
       const b = byStudent.get(s.id);
       if (!b || b.sessions === 0) continue; // no data yet — cannot assess
       const rate = Math.round(((b.present + b.late) / b.sessions) * 100);
-      if (rate >= 75) continue;
+      if (rate >= levels.riskPct) continue;
       flagged.push({
         id: s.id,
         name: s.name,
@@ -91,12 +93,12 @@ export async function GET(req: Request) {
         absent: b.absent,
         late: b.late,
         rate,
-        riskLevel: riskLevel(rate),
+        riskLevel: riskLevel(rate, levels),
       });
     }
     flagged.sort((a, b) => a.rate - b.rate);
 
-    return Response.json({ month, year, totalStudents, flaggedCount: flagged.length, students: flagged });
+    return Response.json({ month, year, totalStudents, flaggedCount: flagged.length, students: flagged, levels });
   } catch (e) {
     return dbErrorResponse(e, "scan for at-risk students");
   }

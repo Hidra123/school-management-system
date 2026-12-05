@@ -58,6 +58,10 @@ export default function StudentsPage() {
   const [settingOpen, setSettingOpen] = useState(false);
   const [photoFor, setPhotoFor] = useState<Student | null>(null);
   const { hasPerm } = useAuth();
+  const canCreate = hasPerm("students.create");
+  const canEdit = hasPerm("students.edit");
+  const canDelete = hasPerm("students.delete");
+  const showActions = canEdit || canDelete;
   const [editing, setEditing] = useState<Student | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [saving, setSaving] = useState(false);
@@ -147,17 +151,21 @@ export default function StudentsPage() {
         title="Students"
         subtitle={`${filtered.length} student${filtered.length === 1 ? "" : "s"}`}
       >
-        {hasPerm("students.create") && (
+        {canCreate && (
           <button onClick={() => setSettingOpen(true)} className={btnGhost}>
             ⚙️ Admission No Setting
           </button>
         )}
-        <button onClick={() => setImportOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-100">
-          📤 Import from Excel
-        </button>
-        <button onClick={openAdd} className={btnPrimary}>
-          + Add Student
-        </button>
+        {canCreate && (
+          <button onClick={() => setImportOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-100">
+            📤 Import from Excel
+          </button>
+        )}
+        {canCreate && (
+          <button onClick={openAdd} className={btnPrimary}>
+            + Add Student
+          </button>
+        )}
       </PageHeader>
 
       {/* Filters */}
@@ -189,7 +197,7 @@ export default function StudentsPage() {
         <EmptyState
           icon="👨‍🎓"
           title="No students found"
-          message="Add the first student using the button above."
+          message={canCreate ? "Add the first student using the button above." : "No students have been added yet."}
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
@@ -203,7 +211,7 @@ export default function StudentsPage() {
                   <th className="px-4 py-3.5">Guardian</th>
                   <th className="px-4 py-3.5">Guardian Phone</th>
                   <th className="px-4 py-3.5">Enrolled</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
+                  {showActions && <th className="px-4 py-3.5 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -229,9 +237,10 @@ export default function StudentsPage() {
                     <td className="px-4 py-3 text-slate-600">{s.guardianName || "—"}</td>
                     <td className="px-4 py-3 text-slate-600">{s.guardianPhone || "—"}</td>
                     <td className="px-4 py-3 text-slate-600">{shortDate(s.enrollmentDate)}</td>
+                    {showActions && (
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        {hasPerm("students.edit") && (
+                        {canEdit && (
                           <button
                             onClick={() => setPhotoFor(s)}
                             title={s.hasPhoto ? "Change photo" : "Add photo"}
@@ -242,20 +251,25 @@ export default function StudentsPage() {
                             📷 {s.hasPhoto ? "Photo" : "Add photo"}
                           </button>
                         )}
-                        <button
-                          onClick={() => openEdit(s)}
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-indigo-600 transition hover:bg-indigo-50"
-                        >
-                          ✏️ Edit
-                        </button>
-                        <button
-                          onClick={() => remove(s)}
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
-                        >
-                          🗑️ Delete
-                        </button>
+                        {canEdit && (
+                          <button
+                            onClick={() => openEdit(s)}
+                            className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-indigo-600 transition hover:bg-indigo-50"
+                          >
+                            ✏️ Edit
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => remove(s)}
+                            className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+                          >
+                            🗑️ Delete
+                          </button>
+                        )}
                       </div>
                     </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

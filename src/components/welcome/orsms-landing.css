@@ -25,7 +25,7 @@
 
 .orsms .brand-mark svg{width:60px;height:52px;filter:drop-shadow(0 3px 3px #00174455)}
 
-.orsms .brand-name{font-size:20px;line-height:1;font-weight:800;letter-spacing:-.3px}
+.orsms .brand-name{font-size:29px;line-height:1;font-weight:800;letter-spacing:-1px}
 
 .orsms .brand-tag{font-size:10px;font-weight:700;color:#fff;white-space:nowrap;margin-top:3px}
 
@@ -207,7 +207,7 @@
 
 .orsms .footer-brand .brand-mark{width:58px;height:48px}
 
-.orsms .footer-brand .brand-name{font-size:17px}
+.orsms .footer-brand .brand-name{font-size:24px}
 
 .orsms .footer-brand .brand-tag{font-size:9px}
 
@@ -233,7 +233,7 @@
 
 .orsms .brand{min-width:215px}
 
-.orsms .brand-name{font-size:18px}
+.orsms .brand-name{font-size:25px}
 
 .orsms .feature-grid{grid-template-columns:repeat(3,1fr)}
 
@@ -251,7 +251,7 @@
 
 .orsms .brand-mark svg{width:49px}
 
-.orsms .brand-name{font-size:14px}
+.orsms .brand-name{font-size:23px}
 
 .orsms .brand-tag{font-size:8px}
 

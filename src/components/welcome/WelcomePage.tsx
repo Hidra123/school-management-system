@@ -59,7 +59,7 @@ function BrandMark() {
 function BrandText() {
   return (
     <div>
-      <div className="brand-name">TanzaniaSchoolCloud-TSC</div>
+      <div className="brand-name">TSC-smstz</div>
       <div className="brand-tag">Smart Education. Better Future.</div>
     </div>
   );
@@ -136,7 +136,7 @@ function StaffLoginModal({ onClose }: { onClose: () => void }) {
         </button>
 
         <div className="relative mb-5 pr-12">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-200">TanzaniaSchoolCloud-TSC secure portal</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-200">TSC-smstz secure portal</p>
           <h2 id="staff-login-title" className="mt-1 text-2xl font-extrabold text-white">
             Staff Login
           </h2>
@@ -253,7 +253,7 @@ export default function WelcomePage() {
         <div className="page">
           <header>
             <div className="nav">
-              <a className="brand" href="#home" aria-label="TanzaniaSchoolCloud-TSC Home">
+              <a className="brand" href="#home" aria-label="TSC-smstz Home">
                 <BrandMark />
                 <BrandText />
               </a>
@@ -295,7 +295,7 @@ export default function WelcomePage() {
           </header>
 
           <main>
-            <section className="hero" id="home" aria-label="TanzaniaSchoolCloud-TSC school image slider">
+            <section className="hero" id="home" aria-label="TSC-smstz school image slider">
               <div className="slides">
                 {SLIDES.map((src, i) => (
                   <div

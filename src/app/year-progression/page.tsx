@@ -73,7 +73,7 @@ export default function AcademicYearProgressionPage() {
   const { user } = useAuth();
   const yearFetch = useFetch<YearResponse>("/api/academic-year");
   const data = yearFetch.data;
-  const activeYear = data?.activeYear || "2026";
+  const activeYear = data?.activeYear || "";
 
   // Section 1: Switcher states
   const [selectedYearToActivate, setSelectedYearToActivate] = useState("");

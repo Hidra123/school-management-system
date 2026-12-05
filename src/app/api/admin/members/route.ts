@@ -28,7 +28,8 @@ export async function GET() {
       email: u.email,
       role: u.role,
       active: u.active,
-      rawPassword: u.rawPassword,
+      // Only a temporary password (not yet changed by the person) is shown to Admin.
+      rawPassword: u.mustChangePassword ? u.rawPassword : "",
       mustChangePassword: u.mustChangePassword,
       staffRole: u.staffRole,
       permissions: u.role === "admin" ? ["*"] : (permMap.get(u.id) ?? []),

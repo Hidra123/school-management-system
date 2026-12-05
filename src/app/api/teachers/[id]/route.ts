@@ -2,12 +2,12 @@ import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { teachers, users } from "@/db/schema";
 import {
-  DEFAULT_MEMBER_PASSWORD,
   createMemberAccount,
   createPasswordHash,
   getSessionUser,
   requireAdmin,
 } from "@/lib/auth";
+import { getDefaultPassword } from "@/lib/defaultPassword";
 import { ROLE_PRESETS } from "@/lib/permissions";
 import { teacherSelect } from "@/lib/teachers";
 
@@ -82,8 +82,9 @@ export async function PUT(req: Request, ctx: Ctx) {
       userValues.username = username;
     }
     if (body.resetPassword === true) {
-      userValues.password = await createPasswordHash(DEFAULT_MEMBER_PASSWORD);
-      userValues.rawPassword = DEFAULT_MEMBER_PASSWORD;
+      const defaultPassword = await getDefaultPassword();
+      userValues.password = await createPasswordHash(defaultPassword);
+      userValues.rawPassword = defaultPassword;
       userValues.mustChangePassword = true;
     } else if (typeof body.password === "string" && body.password.length >= 4) {
       userValues.password = await createPasswordHash(body.password);

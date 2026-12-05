@@ -12,6 +12,8 @@ export type GradingScale = {
   gradeMins: { A: number; B: number; C: number; D: number };
   /** Highest points (scaled to 7 subjects) allowed for Division I, II, III and IV. */
   divisionMax: { I: number; II: number; III: number; IV: number };
+  /** How many of the student's best subjects count for Division and Points (NECTA: 7). */
+  divisionBestSubjects: number;
   /** Lower-case words; a subject whose name contains one of them is a core subject. */
   coreKeywords: string[];
 };
@@ -20,6 +22,7 @@ export type GradingScale = {
 export const DEFAULT_GRADING_SCALE: GradingScale = {
   gradeMins: { A: 75, B: 65, C: 45, D: 30 },
   divisionMax: { I: 17, II: 21, III: 25, IV: 33 },
+  divisionBestSubjects: 7,
   coreKeywords: ["kiswahili", "historia"],
 };
 
@@ -49,34 +52,34 @@ export function gradeRemark(grade: Grade): string {
 
 export type Division = "I" | "II" | "III" | "IV" | "0";
 
+export type DivisionResult = {
+  /** Points shown on the report: the sum of the best N subjects (all subjects if fewer than N). */
+  totalPoints: number;
+  /** The figure used to compare students: totalPoints, scaled up to N subjects if fewer were taken. */
+  rankPoints: number;
+  division: Division;
+};
+
 /**
- * Total points across a student's subjects → Division (NECTA CSEE-style
- * boundaries, which are calibrated for a "best 7 subjects" scheme). Division
- * "0" means the student failed outright.
+ * NECTA rule: Division and Points come from the student's BEST N subjects
+ * (N = 7 by default), i.e. the N lowest point values added together.
+ * Division 0 means the student failed outright.
  *
- * The raw NECTA boundaries (I: 7-17, II: 18-21, III: 22-25, IV: 26-33, 0: 34+)
- * assume exactly 7 subjects. Since a school using this system may enter any
- * number of subjects for a given exam (e.g. only 4 core subjects for one
- * exam, 10 for another), we scale the student's average point-per-subject up
- * to a 7-subject equivalent before applying the boundaries. This keeps the
- * classification meaningful regardless of how many subjects were recorded —
- * e.g. a student who scored an F in every one of only 4 subjects entered
- * must land in Division 0, not a passing division, which a naive raw-sum
- * comparison against fixed boundaries would incorrectly produce.
+ * If a student has fewer than N subjects, their average points per subject is
+ * scaled up to N subjects, so a student who failed all of only 4 subjects still
+ * lands in Division 0 and is not given a better position for sitting fewer papers.
  */
-export function pointsToDivision(
-  totalPoints: number,
-  subjectCount: number,
-  scale: GradingScale = DEFAULT_GRADING_SCALE,
-): Division {
-  if (subjectCount === 0) return "0";
-  const scaledPoints = (totalPoints / subjectCount) * 7;
+export function divisionResult(points: number[], scale: GradingScale = DEFAULT_GRADING_SCALE): DivisionResult {
+  const count = points.length;
+  if (count === 0) return { totalPoints: 0, rankPoints: 0, division: "0" };
+  const n = Math.max(1, Math.round(scale.divisionBestSubjects) || 7);
+  const best = [...points].sort((a, b) => a - b).slice(0, n);
+  const totalPoints = best.reduce((sum, p) => sum + p, 0);
+  const rankPoints = count >= n ? totalPoints : (totalPoints / count) * n;
   const d = scale.divisionMax;
-  if (scaledPoints <= d.I) return "I";
-  if (scaledPoints <= d.II) return "II";
-  if (scaledPoints <= d.III) return "III";
-  if (scaledPoints <= d.IV) return "IV";
-  return "0";
+  const division: Division =
+    rankPoints <= d.I ? "I" : rankPoints <= d.II ? "II" : rankPoints <= d.III ? "III" : rankPoints <= d.IV ? "IV" : "0";
+  return { totalPoints, rankPoints, division };
 }
 
 /** Rounds a subject-level (class-wide) GPA to the nearest letter grade + label, used for the "Competency" column. */

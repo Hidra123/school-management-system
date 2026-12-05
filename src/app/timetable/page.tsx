@@ -103,7 +103,7 @@ function getExtraForDay(settings: TimetableSettings, dayOfWeek: number) {
   }
 }
 
-/** Standard timetable code map matching Tanzania curriculum & Mangi Wingia format */
+/** Standard timetable code map matching the Tanzania curriculum */
 function getStandardSubjectCode(name: string | null | undefined, code: string | null | undefined): string {
   if (code && code.trim()) {
     const c = code.trim().toUpperCase();

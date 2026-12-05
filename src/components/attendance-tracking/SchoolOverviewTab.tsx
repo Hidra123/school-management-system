@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Badge, EmptyState, Loader, StatCard, inputCls } from "@/components/ui";
+import { DEFAULT_ATTENDANCE_LEVELS, rateBarClass, type AttendanceLevels } from "@/lib/attendanceHelpers";
 import { cls, shortDate, todayStr, useFetch } from "@/lib/utils";
 
 type PerClass = {
@@ -29,6 +30,7 @@ type OverviewData = {
   absentToday: number;
   attendanceRate: number;
   atRiskCount: number;
+  levels?: AttendanceLevels;
   perClass: PerClass[];
   schoolTotal: { registered: number; present: number; absent: number; late: number; rate: number };
   classTeachers: ClassTeacherStatus[];
@@ -53,7 +55,7 @@ export default function SchoolOverviewTab() {
         <StatCard icon="🟢" label="Present Today" value={data?.presentToday ?? "—"} tone="emerald" />
         <StatCard icon="🔴" label="Absent Today" value={data?.absentToday ?? "—"} tone="rose" />
         <StatCard icon="📈" label="Attendance Rate" value={data ? `${data.attendanceRate}%` : "—"} tone="indigo" />
-        <StatCard icon="⚠️" label="At-Risk (<75%)" value={data?.atRiskCount ?? "—"} tone="amber" />
+        <StatCard icon="⚠️" label={`At-Risk (<${(data?.levels ?? DEFAULT_ATTENDANCE_LEVELS).riskPct}%)`} value={data?.atRiskCount ?? "—"} tone="amber" />
       </div>
 
       <div className="mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
@@ -115,7 +117,7 @@ export default function SchoolOverviewTab() {
                         <td className="px-3 py-2">
                           <div className="h-2 w-full max-w-[140px] overflow-hidden rounded-full bg-slate-100">
                             <div
-                              className={cls("h-full rounded-full", c.rate >= 90 ? "bg-emerald-500" : c.rate >= 75 ? "bg-sky-500" : c.rate >= 60 ? "bg-amber-500" : "bg-rose-500")}
+                              className={cls("h-full rounded-full", rateBarClass(c.rate, data?.levels))}
                               style={{ width: `${Math.min(100, c.rate)}%` }}
                             />
                           </div>

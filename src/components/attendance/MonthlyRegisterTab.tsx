@@ -46,6 +46,7 @@ export default function MonthlyRegisterTab({ classes }: { classes: ClassRow[] })
 
   const url = classId ? `/api/attendance/monthly?classId=${classId}&month=${month}&year=${year}` : null;
   const { data, loading, error } = useFetch<MonthlyData>(loadedUrl);
+  const brandFetch = useFetch<{ schoolName: string }>("/api/school-brand");
 
   const dayNumbers = useMemo(() => (data ? Array.from({ length: data.daysInMonth }, (_, i) => i + 1) : []), [data]);
 
@@ -137,7 +138,7 @@ export default function MonthlyRegisterTab({ classes }: { classes: ClassRow[] })
         ) : (
           <div className="p-5">
             <div className="mb-4 rounded-2xl bg-slate-900 px-6 py-4 text-center text-white">
-              <p className="text-lg font-extrabold tracking-wide">SHULEHUB SCHOOL</p>
+              <p className="text-lg font-extrabold tracking-wide">{(brandFetch.data?.schoolName ?? "").toUpperCase()}</p>
               <p className="text-xs text-slate-300">STUDENTS ATTENDANCE REGISTER</p>
               <p className="mt-1 text-sm font-semibold text-indigo-300">
                 CLASS: {data.className}{data.section ? ` ${data.section}` : ""} &nbsp;·&nbsp; MONTH: {MONTH_NAMES[data.month - 1]} &nbsp;·&nbsp; YEAR: {data.year}

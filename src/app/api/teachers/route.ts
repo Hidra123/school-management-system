@@ -57,8 +57,8 @@ export async function GET() {
       rows.map((r) => ({
         ...r,
         hasAccount: r.userId !== null,
-        // Only the admin may see the stored raw password
-        rawPassword: isAdmin ? r.rawPassword : null,
+        // Only Admin sees it, and only a temporary password that the person has not changed yet
+        rawPassword: isAdmin && r.mustChangePassword ? r.rawPassword : null,
         subjectCount: teacherSubjSet.get(r.id)?.size ?? 0,
         classCount: teacherClassSet.get(r.id)?.size ?? 0,
       })),

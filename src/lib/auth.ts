@@ -71,32 +71,58 @@ export async function createMemberAccount(opts: {
   return created;
 }
 
-// Session: simple signed cookie with user ID
+// Session: cookie = "<userId>.<HMAC-SHA256 signature>".
+// The signature can only be made with SESSION_SECRET (set it in Vercel -> Environment Variables).
 const SESSION_NAME = "shulehub_session";
-const SECRET = process.env.SESSION_SECRET ?? "shulehub_default_secret_key_2025";
 
-function sign(val: string): string {
-  // Simple HMAC-like signing using string concat (sufficient for this use case)
-  const encoder = new TextEncoder();
-  const data = encoder.encode(val + SECRET);
-  let hash = 0;
-  for (const byte of data) {
-    hash = ((hash << 5) - hash + byte) | 0;
-  }
-  return `${val}.${hash.toString(36)}`;
+/** The secret used to sign sessions. In production it must come from SESSION_SECRET. */
+function getSessionSecret(): string | null {
+  const fromEnv = process.env.SESSION_SECRET?.trim();
+  if (fromEnv) return fromEnv;
+  // Local development only. In production there is NO fallback: without a secret nobody can sign in.
+  if (process.env.NODE_ENV !== "production") return "local-development-only-session-secret";
+  return null;
 }
 
-function unsign(signed: string): string | null {
+function toBase64Url(bytes: ArrayBuffer): string {
+  let bin = "";
+  for (const b of new Uint8Array(bytes)) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function hmac(val: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return toBase64Url(await crypto.subtle.sign("HMAC", key, enc.encode(val)));
+}
+
+/** Compare two strings without stopping at the first difference. */
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function sign(val: string): Promise<string> {
+  const secret = getSessionSecret();
+  if (!secret) throw new Error("SESSION_SECRET is not configured on the server.");
+  return `${val}.${await hmac(val, secret)}`;
+}
+
+async function unsign(signed: string): Promise<string | null> {
+  const secret = getSessionSecret();
+  if (!secret) return null;
   const idx = signed.lastIndexOf(".");
   if (idx < 0) return null;
   const val = signed.slice(0, idx);
-  if (sign(val) === signed) return val;
-  return null;
+  const sig = signed.slice(idx + 1);
+  return safeEqual(sig, await hmac(val, secret)) ? val : null;
 }
 
 export async function createSession(userId: number): Promise<void> {
   const jar = await cookies();
-  jar.set(SESSION_NAME, sign(String(userId)), {
+  jar.set(SESSION_NAME, await sign(String(userId)), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -114,10 +140,9 @@ export async function getSessionUserId(): Promise<number | null> {
   const jar = await cookies();
   const cookie = jar.get(SESSION_NAME);
   if (!cookie?.value) return null;
-  const val = unsign(cookie.value);
-  if (!val) return null;
-  const id = Number(val);
-  return Number.isFinite(id) ? id : null;
+  const val = await unsign(cookie.value);
+  if (!val || !/^\d+$/.test(val)) return null;
+  return Number(val);
 }
 
 export type SessionUser = {

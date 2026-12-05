@@ -52,6 +52,7 @@ export async function loadGradingScale(academicYear: string): Promise<GradingSca
         III: d.get("III") ?? base.divisionMax.III,
         IV: d.get("IV") ?? base.divisionMax.IV,
       },
+      divisionBestSubjects: scale.divisionBestSubjects > 0 ? scale.divisionBestSubjects : base.divisionBestSubjects,
       coreKeywords: keywords.length > 0 ? keywords : base.coreKeywords,
     };
   } catch {

@@ -11,7 +11,10 @@ import {
   TABLE_POSITIONS,
   assignSeats,
   isSittingPlanClass,
+  roomRows,
+  roomStudents,
   sortByExamNumber,
+  splitColumns,
   validateRooms,
   type DoorPosition,
   type RoomConfig,
@@ -24,9 +27,10 @@ export const dynamic = "force-dynamic";
  * Sitting Plan (Exam Logistics). Permission: examlogistics.manage. Form 2 and Form 4 only; each class has its own plan.
  *   GET /api/exam-logistics/sitting-plan             -> { maxPerRoom, classes: [{ id, name, section, studentCount, numberedCount, hasPlan }] }
  *   GET /api/exam-logistics/sitting-plan?classId=5   -> same, plus { students: [{ id, name, gender, examNumber|null }],
- *                                                        saved: { updatedAt, examTitle, district, centreNo, rooms: [{ roomNo, studentCount, rows, cols, aisleEvery, door, table, seats: [{ row, col, studentId }] }] } | null }
- *   PUT { classId, examTitle?, district?, centreNo?, rooms: [{ studentCount, rows, cols, aisleEvery, door, table }] }
- *       -> checks the rooms, seats the students (examination number order, row by row) and replaces the class's saved plan
+ *                                                        saved: { updatedAt, examTitle, examBoard, examName, district, centreNo,
+ *                                                                 rooms: [{ roomNo, studentCount, colCounts, aisleEvery, door, table, seats: [{ row, col, studentId }] }] } | null }
+ *   PUT { classId, examTitle?, examBoard?, examName?, district?, centreNo?, rooms: [{ colCounts: [7,8,8,8,9], aisleEvery, door, table }] }
+ *       -> checks the rooms, seats the students (examination number order, snaking through the columns) and replaces the class's saved plan
  */
 
 function toRoomConfig(raw: unknown): RoomConfig | null {
@@ -35,14 +39,22 @@ function toRoomConfig(raw: unknown): RoomConfig | null {
   const door = String(r.door);
   const table = String(r.table);
   if (!(DOOR_POSITIONS as readonly string[]).includes(door) || !(TABLE_POSITIONS as readonly string[]).includes(table)) return null;
+  if (!Array.isArray(r.colCounts)) return null;
   return {
-    studentCount: Number(r.studentCount),
-    rows: Number(r.rows),
-    cols: Number(r.cols),
+    colCounts: r.colCounts.map((n) => Number(n)),
     aisleEvery: r.aisleEvery === undefined ? DEFAULT_AISLE_EVERY : Number(r.aisleEvery),
     door: door as DoorPosition,
     table: table as TablePosition,
   };
+}
+
+/** "7,8,8,8,9" -> [7,8,8,8,9]; plans saved before columns had their own seats fall back to an even split. */
+function savedColCounts(text: string, studentCount: number, cols: number): number[] {
+  const parsed = text
+    .split(",")
+    .map((n) => Number(n))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  return parsed.length > 0 ? parsed : splitColumns(studentCount, cols);
 }
 
 export async function GET(req: Request) {
@@ -92,9 +104,11 @@ export async function GET(req: Request) {
     let saved: {
       updatedAt: Date;
       examTitle: string;
+      examBoard: string;
+      examName: string;
       district: string;
       centreNo: string;
-      rooms: { roomNo: number; studentCount: number; rows: number; cols: number; aisleEvery: number; door: string; table: string; seats: { row: number; col: number; studentId: number }[] }[];
+      rooms: { roomNo: number; studentCount: number; colCounts: number[]; aisleEvery: number; door: string; table: string; seats: { row: number; col: number; studentId: number }[] }[];
     } | null = null;
 
     const [plan] = await db.select().from(sittingPlans).where(eq(sittingPlans.classId, classId)).limit(1);
@@ -107,13 +121,14 @@ export async function GET(req: Request) {
       saved = {
         updatedAt: plan.updatedAt,
         examTitle: plan.examTitle,
+        examBoard: plan.examBoard,
+        examName: plan.examName,
         district: plan.district,
         centreNo: plan.centreNo,
         rooms: roomRows.map((r) => ({
           roomNo: r.roomNo,
           studentCount: r.studentCount,
-          rows: r.rowsCount,
-          cols: r.colsCount,
+          colCounts: savedColCounts(r.colCounts, r.studentCount, r.colsCount),
           aisleEvery: r.aisleEvery,
           door: r.doorPosition,
           table: r.tablePosition,
@@ -133,7 +148,7 @@ export async function PUT(req: Request) {
   const err = requirePermission(user, "examlogistics.manage");
   if (err) return err;
 
-  const body = (await req.json().catch(() => null)) as { classId?: unknown; rooms?: unknown; examTitle?: unknown; district?: unknown; centreNo?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { classId?: unknown; rooms?: unknown; examTitle?: unknown; examBoard?: unknown; examName?: unknown; district?: unknown; centreNo?: unknown } | null;
   const classId = Number(body?.classId);
   if (!body || !Number.isInteger(classId) || classId <= 0 || !Array.isArray(body.rooms)) {
     return Response.json({ error: "Invalid request data." }, { status: 400 });
@@ -147,6 +162,8 @@ export async function PUT(req: Request) {
 
   const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
   const examTitle = text(body.examTitle, 150);
+  const examBoard = text(body.examBoard, 60);
+  const examName = text(body.examName, 150);
   const district = text(body.district, 100);
   const centreNo = text(body.centreNo, 30);
 
@@ -175,12 +192,12 @@ export async function PUT(req: Request) {
     await db.transaction(async (tx) => {
       await tx.delete(sittingPlans).where(eq(sittingPlans.classId, classId)); // rooms and seats go with it
       await tx.delete(sittingPlanSeats).where(inArray(sittingPlanSeats.studentId, roster.map((s) => s.id)));
-      const [plan] = await tx.insert(sittingPlans).values({ classId, examTitle, district, centreNo }).returning({ id: sittingPlans.id });
+      const [plan] = await tx.insert(sittingPlans).values({ classId, examTitle, examBoard, examName, district, centreNo }).returning({ id: sittingPlans.id });
       for (let i = 0; i < rooms.length; i++) {
         const r = rooms[i];
         const [room] = await tx
           .insert(sittingPlanRooms)
-          .values({ planId: plan.id, roomNo: i + 1, studentCount: r.studentCount, rowsCount: r.rows, colsCount: r.cols, aisleEvery: r.aisleEvery, doorPosition: r.door, tablePosition: r.table })
+          .values({ planId: plan.id, roomNo: i + 1, studentCount: roomStudents(r), rowsCount: roomRows(r), colsCount: r.colCounts.length, colCounts: r.colCounts.join(","), aisleEvery: r.aisleEvery, doorPosition: r.door, tablePosition: r.table })
           .returning({ id: sittingPlanRooms.id });
         if (seatsByRoom[i].length > 0) {
           await tx.insert(sittingPlanSeats).values(seatsByRoom[i].map((s) => ({ roomId: room.id, studentId: s.studentId, rowNo: s.row, colNo: s.col })));

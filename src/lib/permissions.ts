@@ -133,7 +133,7 @@ export const ROLE_PRESETS = {
     description: "Submit scores & assignments",
     permissions: [
       "dashboard", "students.view", "classes.view", "subjects.view",
-      "grades.view", "grades.submit", "grades.track",
+      "grades.view", "grades.submit", "grades.track", "grades.report",
       "timetable.view",
       "lessonplan.view",
       "logbook.view",

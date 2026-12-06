@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, exams, grades, students, subjects } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
@@ -41,10 +41,11 @@ export async function GET(req: Request) {
       .select({ subjectId: grades.subjectId, score: grades.score, subjectName: subjects.name, subjectCode: subjects.code })
       .from(grades)
       .innerJoin(subjects, eq(grades.subjectId, subjects.id))
-      .where(and(eq(grades.examId, examId), eq(grades.studentId, studentId)))
+      .where(and(eq(grades.examId, examId), eq(grades.studentId, studentId), isNotNull(grades.score)))
       .orderBy(asc(subjects.name));
 
-    const subjectRows = rows.map((r) => {
+    // NULL scores (did not sit) are "no score": left out, never counted as 0.
+    const subjectRows = rows.flatMap((r) => (r.score === null ? [] : [{ ...r, score: r.score }])).map((r) => {
       const grade = scoreToGrade(r.score, scale);
       return {
         subjectId: r.subjectId,
@@ -75,12 +76,13 @@ export async function GET(req: Request) {
           : await db
               .select({ studentId: grades.studentId, score: grades.score })
               .from(grades)
-              .where(eq(grades.examId, examId));
+              .where(and(eq(grades.examId, examId), isNotNull(grades.score)));
       const byStudent = new Map<number, { totalScore: number; points: number[] }>();
       for (const cid of classmateIds) byStudent.set(cid, { totalScore: 0, points: [] });
       for (const g of classGrades) {
         const bucket = byStudent.get(g.studentId);
         if (!bucket) continue;
+        if (g.score === null) continue;
         bucket.totalScore += g.score;
         bucket.points.push(scoreToPoint(g.score, scale));
       }

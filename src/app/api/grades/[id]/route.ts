@@ -2,24 +2,31 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { grades, students } from "@/db/schema";
 import { getSessionUser, requirePermission } from "@/lib/auth";
-import { classAllowed, getTeacherScope } from "@/lib/teachers";
+import { classAllowed, getTeacherScope, subjectClassAllowed } from "@/lib/teachers";
+import { examOpenError, parseScore } from "@/lib/scoreInput";
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
+/**
+ * Loads the grade and checks the caller may touch it: the exact (subject, class)
+ * pair must be assigned to them. Returns the exam of the grade, or null if not allowed.
+ */
 async function assertOwned(scope: Awaited<ReturnType<typeof getTeacherScope>>, gradeId: number) {
-  if (!scope.scoped) return true;
   const [row] = await db
-    .select({ subjectId: grades.subjectId, classId: students.classId })
+    .select({ subjectId: grades.subjectId, classId: students.classId, examId: grades.examId })
     .from(grades)
     .innerJoin(students, eq(grades.studentId, students.id))
     .where(eq(grades.id, gradeId))
     .limit(1);
-  if (!row) return false;
-  if (!scope.subjectIds.includes(row.subjectId)) return false;
-  if (!classAllowed(scope, row.classId)) return false;
-  return true;
+  if (!row) return null;
+  if (scope.scoped) {
+    if (!scope.subjectIds.includes(row.subjectId)) return null;
+    if (!classAllowed(scope, row.classId)) return null;
+    if (!subjectClassAllowed(scope, row.subjectId, row.classId)) return null;
+  }
+  return { examId: row.examId };
 }
 
 export async function PUT(req: Request, ctx: Ctx) {
@@ -32,18 +39,22 @@ export async function PUT(req: Request, ctx: Ctx) {
   const num = Number(id);
   if (!Number.isInteger(num)) return Response.json({ error: "Invalid ID." }, { status: 400 });
 
-  if (!(await assertOwned(scope, num))) {
+  const owned = await assertOwned(scope, num);
+  if (!owned) {
     return Response.json({ error: "Grade record not found." }, { status: 404 });
   }
+  const lockErr = await examOpenError(user, owned.examId);
+  if (lockErr) return lockErr;
 
   const body = await req.json().catch(() => null);
   if (!body) return Response.json({ error: "Invalid request data." }, { status: 400 });
 
   const values: Partial<typeof grades.$inferInsert> = {};
   if (body.score !== undefined) {
-    const n = Number(body.score);
-    if (!Number.isFinite(n)) return Response.json({ error: "Score is invalid." }, { status: 400 });
-    values.score = Math.min(100, Math.max(0, n));
+    // 0 = real score, null/"" = no score. Out-of-range values are rejected (never clamped).
+    const parsed = parseScore(body.score);
+    if (!parsed.ok) return Response.json({ error: "Score must be between 0 and 100 (or blank for no score)." }, { status: 400 });
+    values.score = parsed.value;
   }
   if (typeof body.term === "string" && body.term.trim()) values.term = body.term.trim();
 
@@ -65,9 +76,12 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   const num = Number(id);
   if (!Number.isInteger(num)) return Response.json({ error: "Invalid ID." }, { status: 400 });
 
-  if (!(await assertOwned(scope, num))) {
+  const owned = await assertOwned(scope, num);
+  if (!owned) {
     return Response.json({ error: "Grade record not found." }, { status: 404 });
   }
+  const lockErr = await examOpenError(user, owned.examId);
+  if (lockErr) return lockErr;
 
   await db.delete(grades).where(eq(grades.id, num));
   return Response.json({ ok: true });

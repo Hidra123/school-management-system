@@ -2,198 +2,314 @@
 
 import { useMemo, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { Badge, EmptyState, Loader, PageHeader, inputCls } from "@/components/ui";
-import { useFetch } from "@/lib/utils";
+import { Loader, PageHeader, btnGhost, btnPrimary, inputCls } from "@/components/ui";
+import { cls, useFetch } from "@/lib/utils";
 
-type Dist = { A: number; B: number; C: number; D: number; F: number };
-type Row = {
-  examId: number; examName: string; examType: string;
-  classId: number; className: string; subjectId: number; subjectName: string;
-  students: number; submitted: number; state: "done" | "partial" | "pending";
-  average: number | null; passRate: number | null; dist: Dist;
-  prevAverage: number | null; change: number | null;
+type Grade = "A" | "B" | "C" | "D" | "F";
+type Options = {
+  classes: { id: number; name: string; isClassTeacher: boolean }[];
+  exams: { id: number; name: string; examType: string; academicYear: string; classIds: number[] }[];
 };
-type Report = {
-  year: string; years: string[]; teacherName: string;
-  reason?: "no_teacher" | "no_assignments" | "no_exams";
-  exams: { id: number; name: string; examType: string }[];
-  rows: Row[];
+type Subject = { id: number; name: string; code: string };
+type StudentRow = {
+  id: number; name: string; sex: string;
+  scores: Record<number, number | null>; grades: Record<number, Grade | null>;
+  sum: number; count: number; average: number | null; grade: Grade | null; remarks: string; position: number;
+};
+type Sheet = {
+  className: string;
+  exam: { id: number; name: string; examType: string; academicYear: string };
+  coordinator: string;
+  scope: "class" | "mine";
+  subjects: Subject[];
+  students: StudentRow[];
+  summary: { total: number; scored: number; passes: number; fails: number; gpa: number | null; classGrade: Grade | null };
+  analysis: { subjectId: number; dist: Record<Grade, number>; submitted: number; classSize: number; passRate: number | null; average: number | null }[];
 };
 
-const GRADE_COLORS: Record<keyof Dist, string> = {
-  A: "bg-emerald-500", B: "bg-sky-500", C: "bg-amber-400", D: "bg-orange-400", F: "bg-rose-500",
+const GRADE_TEXT: Record<Grade, string> = {
+  A: "text-emerald-700", B: "text-sky-700", C: "text-amber-600", D: "text-orange-600", F: "text-rose-600",
 };
+const GRADE_PILL: Record<Grade, string> = {
+  A: "bg-emerald-600", B: "bg-sky-600", C: "bg-amber-500", D: "bg-orange-500", F: "bg-rose-600",
+};
+const GRADES: Grade[] = ["A", "B", "C", "D", "F"];
 
-function feedback(r: Row): { tone: string; text: string } {
-  if (r.state === "pending") return { tone: "bg-slate-50 text-slate-600", text: "Scores have not been submitted yet." };
-  const missing = r.students - r.submitted;
-  const note = r.state === "partial" ? ` ${missing} student${missing === 1 ? " is" : "s are"} still missing.` : "";
-  const pass = r.passRate ?? 0;
-  if (pass >= 70) return { tone: "bg-emerald-50 text-emerald-800", text: `🎉 Excellent work, well done!${note}` };
-  if (pass >= 50) return { tone: "bg-amber-50 text-amber-800", text: `👍 Good progress. A little more push can lift the results.${note}` };
-  return { tone: "bg-rose-50 text-rose-800", text: `💪 More effort is needed. Consider extra support for the weaker students.${note}` };
+function ordinalDate(d: Date): string {
+  const n = d.getDate();
+  const suf = n > 3 && n < 21 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${suf}, ${d.toLocaleString("en-GB", { month: "long" })} ${d.getFullYear()}`;
 }
+const shortName = (s: Subject) => (s.code?.trim() ? s.code.trim().toUpperCase() : s.name.slice(0, 5).toUpperCase());
 
-function StateBadge({ s }: { s: Row["state"] }) {
-  if (s === "done") return <Badge tone="emerald">Submitted</Badge>;
-  if (s === "partial") return <Badge tone="amber">Partial</Badge>;
-  return <Badge tone="slate">Pending</Badge>;
-}
+type Tone = "info" | "ok" | "warn";
+const TONES: Record<Tone, string> = {
+  info: "border-blue-200 bg-blue-50 text-blue-700",
+  ok: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  warn: "border-amber-200 bg-amber-50 text-amber-800",
+};
 
 export default function SubmissionReportPage() {
-  const [year, setYear] = useState("");
+  const [classId, setClassId] = useState("");
   const [examId, setExamId] = useState("");
-  const { data, loading, error } = useFetch<Report>(`/api/grades/my-report${year ? `?year=${encodeURIComponent(year)}` : ""}`);
+  const [genUrl, setGenUrl] = useState<string | null>(null);
 
-  const rows = useMemo(
-    () => (data?.rows ?? []).filter((r) => !examId || String(r.examId) === examId),
-    [data, examId],
+  const options = useFetch<Options>("/api/grades/sheet");
+  const brand = useFetch<{ schoolName: string }>("/api/school-brand");
+  const sheetFetch = useFetch<Sheet>(genUrl);
+
+  const classes = options.data?.classes ?? [];
+  const examList = useMemo(
+    () =>
+      (options.data?.exams ?? []).filter(
+        (e) => e.classIds.length === 0 || (classId !== "" && e.classIds.includes(Number(classId))),
+      ),
+    [options.data, classId],
   );
-  const byExam = useMemo(() => {
-    const m = new Map<number, Row[]>();
-    for (const r of rows) {
-      if (!m.has(r.examId)) m.set(r.examId, []);
-      m.get(r.examId)!.push(r);
-    }
-    return m;
-  }, [rows]);
 
-  const withScores = rows.filter((r) => r.submitted > 0);
-  const totalSubmitted = withScores.reduce((a, r) => a + r.submitted, 0);
-  const overallAvg = totalSubmitted
-    ? Math.round((withScores.reduce((a, r) => a + (r.average ?? 0) * r.submitted, 0) / totalSubmitted) * 10) / 10
-    : null;
-  const overallPass = totalSubmitted
-    ? Math.round((withScores.reduce((a, r) => a + ((r.passRate ?? 0) * r.submitted) / 100, 0) / totalSubmitted) * 100)
-    : null;
-  const doneCount = rows.filter((r) => r.state === "done").length;
+  const info: { tone: Tone; text: string } | null = (() => {
+    if (options.loading && !options.data) return null;
+    if (!classes.length) return { tone: "warn", text: "No class is linked to you yet. Ask the admin to assign you a class or a subject." };
+    if (!classId) return { tone: "info", text: "Select a class." };
+    if (!examList.length) return { tone: "warn", text: "No active examination for this class yet." };
+    if (!examId) return { tone: "info", text: "Select an exam name to generate the report." };
+    if (!genUrl) return { tone: "ok", text: "Ready — click Generate Report." };
+    return null;
+  })();
+
+  function generate() {
+    if (!classId || !examId) return;
+    setGenUrl(`/api/grades/sheet?classId=${classId}&examId=${examId}`);
+  }
+  function reset() {
+    setClassId("");
+    setExamId("");
+    setGenUrl(null);
+  }
+
+  const sheet = genUrl ? sheetFetch.data : null;
+  const showSheet = !!genUrl && !sheetFetch.loading && !!sheet && !sheetFetch.error;
+  const scored = sheet?.students.filter((s) => s.average !== null) ?? [];
+  const notScored = (sheet?.students.length ?? 0) - scored.length;
+  const ranked = (sheet?.analysis ?? []).filter((a) => a.passRate !== null);
+  const best = ranked.length >= 2 ? [...ranked].sort((a, b) => (b.passRate ?? 0) - (a.passRate ?? 0))[0] : null;
+  const worst = ranked.length >= 2 ? [...ranked].sort((a, b) => (a.passRate ?? 0) - (b.passRate ?? 0))[0] : null;
+  const subjectName = (id: number) => sheet?.subjects.find((s) => s.id === id);
 
   return (
     <AppShell permission="grades.report">
-      <PageHeader icon="📈" title="Submission Report" subtitle="Your own score submissions and how your subjects are performing" />
+      <style>{`@media print{body *{visibility:hidden}#sr-print,#sr-print *{visibility:visible}#sr-print{position:absolute;left:0;top:0;width:100%}}`}</style>
+      <PageHeader icon="📈" title="Submission Report" subtitle="Class examination score sheet and subject performance" />
 
-      {loading && !data ? (
-        <Loader />
-      ) : error && !data ? (
-        <EmptyState icon="⚠️" title="Failed to load" message={error} />
-      ) : !data || data.rows.length === 0 ? (
-        <EmptyState
-          icon="📈"
-          title="No report yet"
-          message={
-            data?.reason === "no_teacher"
-              ? "Your account is not linked to a teacher profile. Please ask the admin."
-              : data?.reason === "no_assignments"
-                ? "No subject and class has been assigned to you yet. Please ask the admin to assign them."
-                : data?.reason === "no_exams"
-                  ? `There is no active examination for ${data.year} yet.`
-                  : "Nothing to show yet."
-          }
-        />
-      ) : (
-        <div className="space-y-6">
-          <div className="flex flex-wrap gap-3">
-            <select className={`${inputCls} w-auto`} value={year || data.year} onChange={(e) => { setYear(e.target.value); setExamId(""); }}>
-              {data.years.map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
-            <select className={`${inputCls} w-auto`} value={examId} onChange={(e) => setExamId(e.target.value)}>
-              <option value="">All examinations</option>
-              {data.exams.map((e) => (
-                <option key={e.id} value={e.id}>{e.name} ({e.examType})</option>
-              ))}
-            </select>
+      {/* ---------- selector ---------- */}
+      <section className="mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="bg-slate-900 px-5 py-3 text-sm font-bold text-white">📄 Submission Report</div>
+        <div className="space-y-4 p-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Select Class</label>
+              <select
+                className={inputCls}
+                value={classId}
+                onChange={(e) => { setClassId(e.target.value); setExamId(""); setGenUrl(null); }}
+              >
+                <option value="">-- Select Class --</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}{c.isClassTeacher ? " (my class)" : ""}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Select Exam Name</label>
+              <select
+                className={cls(inputCls, (!classId || !examList.length) && "opacity-50")}
+                value={examId}
+                disabled={!classId || !examList.length}
+                onChange={(e) => { setExamId(e.target.value); setGenUrl(null); }}
+              >
+                <option value="">-- Select Exam --</option>
+                {examList.map((e) => (
+                  <option key={e.id} value={e.id}>{e.name}{e.academicYear ? ` (${e.academicYear})` : ""} · {e.examType}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button onClick={generate} disabled={!classId || !examId} className={cls(btnPrimary, "px-5 py-2 disabled:cursor-not-allowed disabled:opacity-50")}>
+              🔍 Generate Report
+            </button>
+            <button onClick={reset} className={cls(btnGhost, "px-4 py-2")}>✕ Reset</button>
+          </div>
+          {info && <div className={cls("rounded-lg border px-3 py-2 text-xs font-semibold", TONES[info.tone])}>{info.text}</div>}
+          {options.error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">⚠️ {options.error}</div>}
+        </div>
+      </section>
+
+      {genUrl && sheetFetch.loading && <Loader />}
+      {genUrl && sheetFetch.error && !sheetFetch.loading && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">⚠️ {sheetFetch.error}</div>
+      )}
+
+      {/* ---------- report ---------- */}
+      {showSheet && sheet && (
+        <div id="sr-print" className="space-y-0">
+          <div className="rounded-t-2xl border border-slate-200 border-b-2 border-b-blue-800 bg-white px-4 py-4 text-center">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{brand.data?.schoolName || "School"}</p>
+            <p className="mt-1 text-base font-extrabold text-slate-900">STUDENT&apos;S SUBJECT(S) SCORES RESULTS</p>
+            <p className="mt-2 inline-block rounded-lg bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-800">
+              {sheet.className} — {sheet.exam.name} Examination Tracking Scores Sheet: {ordinalDate(new Date())}
+            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 border-x border-blue-800 bg-blue-50 px-3 py-2 text-[13px] font-semibold text-blue-900 sm:grid-cols-3">
             {[
-              { label: "Submitted", value: `${doneCount}/${rows.length}`, hint: "subject + class entries complete" },
-              { label: "Average score", value: overallAvg === null ? "—" : `${overallAvg}`, hint: "across your submitted scores" },
-              { label: "Pass rate", value: overallPass === null ? "—" : `${overallPass}%`, hint: "students above grade F" },
-              { label: "Students scored", value: `${totalSubmitted}`, hint: "scores entered by you" },
-            ].map((c) => (
-              <div key={c.label} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{c.label}</p>
-                <p className="mt-1 text-2xl font-extrabold text-slate-900">{c.value}</p>
-                <p className="text-[11px] text-slate-400">{c.hint}</p>
+              ["Class", sheet.className],
+              ["Exam", sheet.exam.name],
+              ["Total Students", String(sheet.summary.total)],
+              ["Total Passes", String(sheet.summary.passes)],
+              ["Total Fails", String(sheet.summary.fails)],
+            ].map(([k, v]) => (
+              <div key={k} className="flex items-center justify-center gap-1 rounded-md bg-white px-2 py-1">
+                <b>{k}:</b> <span>{v}</span>
               </div>
             ))}
+            <div className="flex items-center justify-center gap-1 rounded-md bg-white px-2 py-1">
+              <b>GPA:</b>
+              {sheet.summary.gpa === null || !sheet.summary.classGrade ? (
+                <span>—</span>
+              ) : (
+                <span className={cls("rounded-full px-2.5 py-0.5 text-xs font-bold text-white", GRADE_PILL[sheet.summary.classGrade])}>
+                  {sheet.summary.gpa.toFixed(2)} GRADE {sheet.summary.classGrade}
+                </span>
+              )}
+            </div>
           </div>
 
-          {[...byExam.entries()].map(([id, list]) => (
-            <section key={id}>
-              <h2 className="mb-3 text-sm font-extrabold uppercase tracking-wide text-slate-500">
-                📝 {list[0].examName} <span className="ml-1 text-slate-400">({list[0].examType})</span>
-              </h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {list.map((r) => {
-                  const fb = feedback(r);
-                  const pct = r.students ? Math.round((r.submitted / r.students) * 100) : 0;
-                  return (
-                    <div key={`${r.examId}-${r.classId}-${r.subjectId}`} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="truncate font-extrabold text-slate-900">{r.subjectName}</h3>
-                          <p className="text-xs font-semibold text-slate-500">{r.className}</p>
-                        </div>
-                        <StateBadge s={r.state} />
-                      </div>
+          <div className="border-x border-b border-blue-800 bg-blue-50 px-3 py-1.5 text-center text-sm font-semibold text-blue-900">
+            Exam Subject(s) Coordinator: <span className="font-bold text-indigo-900">{sheet.coordinator}</span>
+            {sheet.scope === "mine" && <span className="ml-2 text-xs font-medium text-slate-500">(showing your subjects only)</span>}
+          </div>
 
-                      <div className="mt-3">
-                        <div className="flex justify-between text-xs font-semibold text-slate-500">
-                          <span>Scores submitted</span>
-                          <span>{r.submitted}/{r.students} ({pct}%)</span>
-                        </div>
-                        <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+          <div className="rounded-b-2xl border border-t-0 border-slate-200 bg-white">
+            {sheet.subjects.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm text-slate-500">No subjects are linked to you in this class.</p>
+            ) : scored.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm text-slate-500">No scores have been submitted yet for this class and exam.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] border-collapse text-xs">
+                  <thead className="bg-slate-900 text-white">
+                    <tr>
+                      <th rowSpan={2} className="w-8 border border-slate-700 px-1 py-2">#</th>
+                      <th rowSpan={2} className="min-w-[150px] border border-slate-700 px-2 py-2 text-left">Student Name</th>
+                      <th rowSpan={2} className="w-10 border border-slate-700 px-1 py-2">Sex</th>
+                      {sheet.subjects.map((s) => (
+                        <th key={s.id} colSpan={2} title={s.name} className="border border-slate-700 px-1 py-2">{shortName(s)}</th>
+                      ))}
+                      <th rowSpan={2} className="border border-slate-700 px-1.5 py-2">Sum</th>
+                      <th rowSpan={2} className="border border-slate-700 px-1.5 py-2">Average</th>
+                      <th rowSpan={2} className="border border-slate-700 px-1.5 py-2">Grade</th>
+                      <th rowSpan={2} className="border border-slate-700 px-1.5 py-2">Remarks</th>
+                      <th rowSpan={2} className="border border-slate-700 px-1.5 py-2">Position</th>
+                    </tr>
+                    <tr>
+                      {sheet.subjects.map((s) => (
+                        <FragmentHead key={s.id} />
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scored.map((r, i) => (
+                      <tr key={r.id} className={i % 2 ? "bg-slate-50" : "bg-white"}>
+                        <td className="border border-slate-200 px-1 py-1.5 text-center font-bold">{i + 1}</td>
+                        <td className="border border-slate-200 px-2 py-1.5 text-left font-semibold">{r.name}</td>
+                        <td className="border border-slate-200 px-1 py-1.5 text-center">{r.sex}</td>
+                        {sheet.subjects.map((s) => (
+                          <Cells key={s.id} score={r.scores[s.id]} grade={r.grades[s.id]} />
+                        ))}
+                        <td className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold">{r.sum}</td>
+                        <td className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold">{r.average?.toFixed(2)}</td>
+                        <td className={cls("border border-slate-200 px-1.5 py-1.5 text-center font-extrabold", r.grade && GRADE_TEXT[r.grade])}>{r.grade}</td>
+                        <td className="border border-slate-200 px-1.5 py-1.5 text-center text-[10px] font-semibold">{r.remarks}</td>
+                        <td className="border border-slate-200 px-1.5 py-1.5 text-center font-bold">{r.position}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {notScored > 0 && scored.length > 0 && (
+              <p className="px-4 py-2 text-[11px] font-semibold text-amber-700">{notScored} student{notScored === 1 ? " has" : "s have"} no score yet and {notScored === 1 ? "is" : "are"} not listed.</p>
+            )}
+
+            {sheet.analysis.length > 0 && scored.length > 0 && (
+              <>
+                <div className="mx-4 mb-2 mt-4 rounded-xl bg-gradient-to-br from-slate-700 to-sky-600 px-4 py-3 text-white shadow">
+                  <p className="text-sm font-bold">📊 Subject Performance Analysis</p>
+                  <p className="text-xs text-sky-100">Grade distribution and comparison across the subjects</p>
+                </div>
+                <div className="grid grid-cols-1 gap-3 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {sheet.analysis.map((a) => {
+                    const sub = subjectName(a.subjectId);
+                    const pct = a.classSize ? Math.round((a.submitted / a.classSize) * 100) : 0;
+                    return (
+                      <div key={a.subjectId} className="rounded-xl border-l-[6px] border-sky-500 bg-gradient-to-br from-white to-blue-50 p-3 shadow-sm">
+                        <p className="mb-2 font-bold text-slate-700" title={sub?.name}>📘 {sub ? shortName(sub) : ""}</p>
+                        {GRADES.map((g) => (
+                          <div key={g} className="flex justify-between border-b border-dashed border-slate-200 py-0.5 text-xs last:border-0">
+                            <span className={cls("font-bold", GRADE_TEXT[g])}>{g}</span>
+                            <span>{a.dist[g]}</span>
+                          </div>
+                        ))}
+                        <div className="mt-2 text-[11px] font-semibold text-slate-500">Submitted {a.submitted}/{a.classSize} ({pct}%)</div>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
                           <div className="h-full rounded-full bg-indigo-500" style={{ width: `${pct}%` }} />
                         </div>
+                        <p className="mt-2 border-t border-slate-200 pt-1.5 text-sm font-bold text-slate-800">
+                          Pass Rate: {a.passRate === null ? "—" : `${a.passRate.toFixed(1)}%`}
+                          {a.average !== null && <span className="ml-2 text-[11px] font-semibold text-slate-500">avg {a.average}</span>}
+                        </p>
                       </div>
-
-                      {r.submitted > 0 && (
-                        <>
-                          <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-                            <div className="rounded-xl bg-slate-50 px-2 py-2">
-                              <p className="text-lg font-extrabold text-slate-900">{r.average}</p>
-                              <p className="text-[11px] font-semibold text-slate-500">
-                                Average
-                                {r.change !== null && r.change !== 0 && (
-                                  <span className={r.change > 0 ? " text-emerald-600" : " text-rose-600"}>
-                                    {" "}{r.change > 0 ? "▲" : "▼"} {Math.abs(r.change)}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                            <div className="rounded-xl bg-slate-50 px-2 py-2">
-                              <p className="text-lg font-extrabold text-slate-900">{r.passRate}%</p>
-                              <p className="text-[11px] font-semibold text-slate-500">Passed</p>
-                            </div>
-                          </div>
-
-                          <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100">
-                            {(Object.keys(r.dist) as (keyof Dist)[]).map((g) =>
-                              r.dist[g] > 0 ? (
-                                <div key={g} className={GRADE_COLORS[g]} style={{ width: `${(r.dist[g] / r.submitted) * 100}%` }} title={`${g}: ${r.dist[g]}`} />
-                              ) : null,
-                            )}
-                          </div>
-                          <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-500">
-                            {(Object.keys(r.dist) as (keyof Dist)[]).map((g) => (
-                              <span key={g}>{g}: {r.dist[g]}</span>
-                            ))}
-                          </div>
-                        </>
-                      )}
-
-                      <p className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${fb.tone}`}>{fb.text}</p>
+                    );
+                  })}
+                  {best && worst && best.subjectId !== worst.subjectId && (
+                    <div className="rounded-xl border-l-[6px] border-emerald-500 bg-gradient-to-br from-cyan-50 to-white p-3 sm:col-span-2 lg:col-span-3 xl:col-span-4">
+                      <p className="font-bold">🏆 Best: {subjectName(best.subjectId) ? shortName(subjectName(best.subjectId)!) : ""} ({best.passRate?.toFixed(1)}%)</p>
+                      <p className="font-bold">📉 Lowest: {subjectName(worst.subjectId) ? shortName(subjectName(worst.subjectId)!) : ""} ({worst.passRate?.toFixed(1)}%)</p>
+                      <p className="mt-1 border-t border-slate-200 pt-1.5 font-bold text-slate-700">
+                        📊 Performance Gap: {((best.passRate ?? 0) - (worst.passRate ?? 0)).toFixed(1)}%
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+                  )}
+                </div>
+              </>
+            )}
+
+            <div className="border-t border-slate-200 px-4 py-3 print:hidden">
+              <button onClick={() => window.print()} className={cls(btnPrimary, "px-4 py-2")}>🖨️ Print Report</button>
+            </div>
+          </div>
         </div>
       )}
     </AppShell>
+  );
+}
+
+/** Second header row: Score + Grade under each subject. */
+function FragmentHead() {
+  return (
+    <>
+      <th className="border border-slate-700 bg-slate-800 px-1 py-1 text-[10px] font-semibold">Score</th>
+      <th className="border border-slate-700 bg-slate-800 px-1 py-1 text-[10px] font-semibold">Grade</th>
+    </>
+  );
+}
+
+function Cells({ score, grade }: { score: number | null | undefined; grade: Grade | null | undefined }) {
+  return (
+    <>
+      <td className="border border-slate-200 px-1 py-1.5 text-center">{score ?? "—"}</td>
+      <td className={cls("border border-slate-200 px-1 py-1.5 text-center font-bold", grade && GRADE_TEXT[grade])}>{grade ?? ""}</td>
+    </>
   );
 }

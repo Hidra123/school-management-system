@@ -15,6 +15,7 @@ type Row = {
 };
 type Report = {
   year: string; years: string[]; teacherName: string;
+  reason?: "no_teacher" | "no_assignments" | "no_exams";
   exams: { id: number; name: string; examType: string }[];
   rows: Row[];
 };
@@ -79,7 +80,15 @@ export default function SubmissionReportPage() {
         <EmptyState
           icon="📈"
           title="No report yet"
-          message="Nothing to show for this year. This appears once the admin has assigned you subjects and classes and an examination exists."
+          message={
+            data?.reason === "no_teacher"
+              ? "Your account is not linked to a teacher profile. Please ask the admin."
+              : data?.reason === "no_assignments"
+                ? "No subject and class has been assigned to you yet. Please ask the admin to assign them."
+                : data?.reason === "no_exams"
+                  ? `There is no active examination for ${data.year} yet.`
+                  : "Nothing to show yet."
+          }
         />
       ) : (
         <div className="space-y-6">

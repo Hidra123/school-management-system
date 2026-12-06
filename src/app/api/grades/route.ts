@@ -5,6 +5,7 @@ import { ensureAppSettings } from "@/lib/approvals";
 import { getSessionUser, requirePermission } from "@/lib/auth";
 import { classAllowed, getTeacherScope, subjectAllowed, subjectClassAllowed } from "@/lib/teachers";
 import { normalizeExamType } from "@/lib/examTypes";
+import { examOpenError, parseScore } from "@/lib/scoreInput";
 
 export const dynamic = "force-dynamic";
 
@@ -87,18 +88,6 @@ export async function GET(req: Request) {
   return Response.json(rows);
 }
 
-/**
- * Strict score parser: only 0–100 is accepted. Values above 100 or below 0
- * (or non-numeric) return null so the entry is rejected — a teacher cannot
- * accidentally save an impossible mark.
- */
-function scoreOf(v: unknown): number | null {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return null;
-  if (n < 0 || n > 100) return null;
-  return n;
-}
-
 export async function POST(req: Request) {
   const user = await getSessionUser();
   const err = requirePermission(user, "grades.submit");
@@ -129,14 +118,21 @@ export async function POST(req: Request) {
       return Response.json({ error: "You are not assigned to this subject." }, { status: 403 });
     }
 
-    const entries: Array<{ studentId: number; score: number }> = [];
+    const lockErr = await examOpenError(user, examId);
+    if (lockErr) return lockErr;
+
+    // score: a number 0–100 (0 is a REAL score) or null (did not sit the exam).
+    const entries: Array<{ studentId: number; score: number | null }> = [];
     for (const e of body.entries as Array<{ studentId?: unknown; score?: unknown }>) {
       const sid = Number(e?.studentId);
-      const sc = scoreOf(e?.score);
-      if (Number.isFinite(sid) && sc !== null) entries.push({ studentId: sid, score: sc });
+      const parsed = e && "score" in e ? parseScore(e.score) : ({ ok: false } as const);
+      if (!Number.isInteger(sid) || !parsed.ok) {
+        return Response.json({ error: "A score is invalid. Allowed: 0 to 100, or leave blank for no score." }, { status: 400 });
+      }
+      entries.push({ studentId: sid, score: parsed.value });
     }
     if (entries.length === 0) {
-      return Response.json({ error: "No valid scores were provided." }, { status: 400 });
+      return Response.json({ error: "No scores were provided." }, { status: 400 });
     }
 
     if (scope.scoped) {
@@ -192,11 +188,12 @@ export async function POST(req: Request) {
   const studentId = Number(body.studentId);
   const subjectId = Number(body.subjectId);
   const examType = body.examType;
-  const score = scoreOf(body.score);
+  const parsedScore = "score" in body ? parseScore(body.score) : ({ ok: false } as const);
   if (!Number.isFinite(studentId) || !Number.isFinite(subjectId) || !EXAM_TYPES.includes(examType)) {
     return Response.json({ error: "Grade data is invalid." }, { status: 400 });
   }
-  if (score === null) return Response.json({ error: "Score is required (0-100)." }, { status: 400 });
+  if (!parsedScore.ok) return Response.json({ error: "Score must be 0-100, or blank for no score." }, { status: 400 });
+  const score = parsedScore.value;
   if (!subjectAllowed(scope, subjectId)) {
     return Response.json({ error: "You are not assigned to this subject." }, { status: 403 });
   }

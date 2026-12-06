@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
   classes,
@@ -37,7 +37,26 @@ export async function GET(req: Request) {
     }
     const url = new URL(req.url);
     const activeYear = await getActiveYear();
-    const academicYear = url.searchParams.get("academicYear")?.trim() || activeYear;
+    let academicYear = url.searchParams.get("academicYear")?.trim() || activeYear;
+
+    // Safety net: if the active academic year has NO timetable slots (e.g. the active
+    // year was switched but the timetable was built for the previous one), show the
+    // most recent year that does have slots instead of an empty timetable.
+    if (!url.searchParams.get("academicYear")) {
+      const [hasActive] = await db
+        .select({ id: timetableSlots.id })
+        .from(timetableSlots)
+        .where(eq(timetableSlots.academicYear, academicYear))
+        .limit(1);
+      if (!hasActive) {
+        const [latest] = await db
+          .select({ year: timetableSlots.academicYear })
+          .from(timetableSlots)
+          .orderBy(desc(timetableSlots.academicYear))
+          .limit(1);
+        if (latest) academicYear = latest.year;
+      }
+    }
 
     const isManager =
       user.role === "admin" ||
@@ -183,7 +202,7 @@ export async function GET(req: Request) {
     });
 
     return Response.json({
-      settings,
+      settings: { ...settings, academicYear },
       slots: resolvedSlots,
       classes: allClasses,
       subjects: allSubjects,

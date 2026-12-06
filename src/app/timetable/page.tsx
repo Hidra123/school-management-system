@@ -286,10 +286,12 @@ export default function TimetablePage() {
 
   // Auto-init teacher filter
   const currentTeacherId = useMemo(() => {
+    // A normal teacher is always locked to their OWN timetable.
+    if (!isManager) return data?.teacherId ? String(data.teacherId) : "";
     if (selectedTeacherId) return selectedTeacherId;
     if (data?.teacherId) return String(data.teacherId);
     return data?.teachers[0]?.id ? String(data.teachers[0].id) : "";
-  }, [selectedTeacherId, data]);
+  }, [selectedTeacherId, data, isManager]);
 
   // Map of slot by composite key: `${dayOfWeek}-${period}-${classId}`
   const slotMap = useMemo(() => {
@@ -302,10 +304,7 @@ export default function TimetablePage() {
 
   // Map teacher's slots: `${dayOfWeek}-${period}` -> slot
   const mySlotsMap = useMemo(() => {
-    const targetId =
-      isManager && effectiveTab === "teacher"
-        ? Number(currentTeacherId)
-        : data?.teacherId;
+    const targetId = Number(currentTeacherId) || null;
     const map = new Map<string, TimetableSlot>();
     if (!targetId) return map;
     for (const slot of data?.slots ?? []) {
@@ -314,7 +313,7 @@ export default function TimetablePage() {
       }
     }
     return map;
-  }, [data?.slots, data?.teacherId, isManager, effectiveTab, currentTeacherId]);
+  }, [data?.slots, currentTeacherId]);
 
   // Workload statistics for the teacher
   const teacherStats = useMemo(() => {
@@ -962,7 +961,7 @@ export default function TimetablePage() {
   const roleBadge = user?.role === "member" ? staffRoleLabel(user.staffRole) : "🛡️ Admin";
 
   return (
-    <AppShell permission="timetable.view">
+    <AppShell>
       <div className="space-y-5">
         <PageHeader icon="📅" title="Timetable" subtitle="General teaching schedule, class timetables, and teacher workloads">
           <div className="flex flex-wrap items-center gap-2">
@@ -1611,7 +1610,14 @@ export default function TimetablePage() {
             {/* ========================================================= */}
             {/* TAB 3: TEACHER TIMETABLE / MY TIMETABLE                   */}
             {/* ========================================================= */}
-            {(effectiveTab === "my" || effectiveTab === "teacher") && (
+            {(effectiveTab === "my" || effectiveTab === "teacher") && !isManager && !data.teacherId && (
+              <EmptyState
+                icon="👤"
+                title="Akaunti yako haijaunganishwa na wasifu wa mwalimu"
+                message="Mwambie Admin aunganishe akaunti yako na wasifu wako katika Manage Teachers, kisha ratiba yako itaonekana hapa."
+              />
+            )}
+            {(effectiveTab === "my" || effectiveTab === "teacher") && (isManager || !!data.teacherId) && (
               <div className="space-y-4">
                 {/* Manager can pick any teacher */}
                 {isManager && (

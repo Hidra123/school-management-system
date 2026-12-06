@@ -286,7 +286,9 @@ export const grades = pgTable(
     // "SE" (School Examination) or "CA" (Continuously Assessment).
     examType: examTypeEnum("exam_type").notNull().default("SE"),
     term: varchar("term", { length: 60 }).notNull().default("Term 1"),
-    score: doublePrecision("score").notNull().default(0),
+    // NULL = the student did not sit the exam (no score). 0 = sat and scored zero.
+    // Never coerce one into the other. Existing rows keep their values.
+    score: doublePrecision("score"),
     // Links a score entry to a specific named Examination (Manage Examinations
     // module). Nullable for backward compatibility with older ad-hoc scores
     // entered before this module existed (assignment/quiz/project entries

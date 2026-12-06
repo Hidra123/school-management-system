@@ -572,7 +572,7 @@ export default function TimetablePage() {
 
         const classLabel = formatClassPrint(c.name, c.section);
 
-        return `<tr>
+        return `<tr class="${cIdx === 0 && dIdx > 0 ? "day-start" : ""}">
           ${dayCell}
           <td style="border:1px solid #94a3b8;text-align:center;padding:4px 2px;font-size:10px;font-weight:900;background:#f8fafc;color:#0f172a;">${classLabel}</td>
           ${p1_4}
@@ -602,6 +602,7 @@ export default function TimetablePage() {
         table.tt { width: 100%; border-collapse: collapse; border: 2px solid #64748b; font-size: 9.5px; }
         table.tt th { border: 1px solid #94a3b8; text-align: center; padding: 4px 2px; vertical-align: middle; }
         table.tt td { height: 26px; }
+        tr.day-start > td { border-top: 3px solid #0f172a !important; }
         .notes { margin-top: 8px; font-size: 9px; line-height: 1.4; font-weight: 600; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 12px; background: #f8fafc; }
         .sig { display: flex; justify-content: space-between; margin-top: 16px; font-size: 11px; color: #334155; font-weight: 700; }
         .sig div { border-top: 2px solid #64748b; width: 28%; padding-top: 4px; }
@@ -1210,6 +1211,7 @@ export default function TimetablePage() {
                 {/* Full Grid Table */}
                 <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
                   <div className="overflow-x-auto">
+                    <style>{`.tt-day-start > td { border-top: 3px solid #0f172a !important; }`}</style>
                     <table className="w-full min-w-[980px] border-collapse text-xs">
                       <thead>
                         <tr className="bg-slate-900 text-white">
@@ -1257,7 +1259,7 @@ export default function TimetablePage() {
                           const totalRows = filteredDays.length * data.classes.length;
                           let overallRow = 0;
 
-                          return filteredDays.map((day) => (
+                          return filteredDays.map((day, dayIdx) => (
                           data.classes.map((c, cIdx) => {
                             const isFirstInDay = cIdx === 0;
                             const isVeryFirstOverall = overallRow === 0;
@@ -1265,7 +1267,10 @@ export default function TimetablePage() {
                             const classCount = data.classes.length;
 
                             return (
-                              <tr key={`${day.id}-${c.id}`} className={cIdx % 2 ? "bg-slate-50/50" : "bg-white"}>
+                              <tr
+                                key={`${day.id}-${c.id}`}
+                                className={cls(cIdx % 2 ? "bg-slate-50/50" : "bg-white", cIdx === 0 && dayIdx > 0 && "tt-day-start")}
+                              >
                                 {isFirstInDay && (
                                   <td
                                     rowSpan={classCount}

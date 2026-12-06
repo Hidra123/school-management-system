@@ -35,16 +35,26 @@ export async function GET(req: Request) {
   try {
     const activeYear = await getActiveYear();
     const yearParam = new URL(req.url).searchParams.get("year")?.trim();
-    const year = yearParam || activeYear;
+
+    // Same exams Submit Scores shows: active + approved (no year filter there).
+    const allExams = await db
+      .select({ id: exams.id, name: exams.name, examType: exams.examType, academicYear: exams.academicYear })
+      .from(exams)
+      .where(and(eq(exams.status, "active"), eq(exams.approvalStatus, "approved")))
+      .orderBy(asc(exams.startDate), asc(exams.id));
 
     const yearRows = await db.select({ year: academicYears.year }).from(academicYears).orderBy(desc(academicYears.year));
-    const years = yearRows.map((y) => y.year);
-    if (!years.includes(year)) years.unshift(year);
+    const examYears = [...new Set(allExams.map((e) => e.academicYear).filter(Boolean))].sort().reverse();
+    const years = [...new Set([...examYears, ...yearRows.map((y) => y.year), activeYear])].sort().reverse();
+    // Default: the active year if it has exams, otherwise the latest year that has exams.
+    const year = yearParam || (examYears.includes(activeYear) || examYears.length === 0 ? activeYear : examYears[0]);
 
-    const empty = { year, years, teacherName: user!.name, exams: [], rows: [] };
+    const empty = (reason: "no_teacher" | "no_assignments" | "no_exams") => ({
+      year, years, teacherName: user!.name, exams: [], rows: [], reason,
+    });
 
     const teacher = await getTeacherByUserId(user!.id);
-    if (!teacher) return Response.json(empty);
+    if (!teacher) return Response.json(empty("no_teacher"));
 
     // ---- My assignments (subject + class) ----
     const pairs = await db
@@ -59,15 +69,13 @@ export async function GET(req: Request) {
       .innerJoin(classes, eq(teacherSubjectClasses.classId, classes.id))
       .innerJoin(subjects, eq(teacherSubjectClasses.subjectId, subjects.id))
       .where(eq(teacherSubjectClasses.teacherId, teacher.id));
-    if (pairs.length === 0) return Response.json(empty);
+    if (pairs.length === 0) return Response.json(empty("no_assignments"));
 
-    // ---- Exams visible to teachers for the year ----
-    const examRows = await db
-      .select({ id: exams.id, name: exams.name, examType: exams.examType })
-      .from(exams)
-      .where(and(eq(exams.academicYear, year), eq(exams.status, "active"), eq(exams.approvalStatus, "approved")))
-      .orderBy(asc(exams.startDate), asc(exams.id));
-    if (examRows.length === 0) return Response.json(empty);
+    // ---- Exams for the chosen year (exams with no year set count for every year) ----
+    const examRows = allExams
+      .filter((e) => e.academicYear === year || e.academicYear === "")
+      .map((e) => ({ id: e.id, name: e.name, examType: e.examType }));
+    if (examRows.length === 0) return Response.json(empty("no_exams"));
     const examIds = examRows.map((e) => e.id);
 
     const links = await db.select().from(examClasses).where(inArray(examClasses.examId, examIds));

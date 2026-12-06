@@ -25,9 +25,13 @@ const GRADES: Grade[] = ["A", "B", "C", "D", "F"];
  * Submission Report.
  *  - GET (no params)            → the selectors: my classes + the active exams.
  *  - GET ?classId=&examId=      → the class score sheet for that exam.
- * Scope: a Subject Teacher sees ONLY the subjects assigned to him in that class.
- * The Class Teacher of a class sees every subject of his own class (he coordinates it).
- * Admin sees everything. Nobody sees a class they have no link to.
+ * Scope: EVERY teacher (Subject Teacher or Class Teacher) sees ONLY the subjects
+ * assigned to him in that class — the report is for self-assessment, not for watching
+ * other teachers. The Class Teacher still sees his own class in the list.
+ * Admin sees everything. The Academic Master keeps the previous behaviour (unchanged).
+ * Nobody sees a class they have no link to.
+ * Scores: 0 is a real score; NULL (no score) is shown as missing. Every registered
+ * student of the class is counted either way.
  */
 export async function GET(req: Request) {
   const user = await getSessionUser();
@@ -82,7 +86,9 @@ export async function GET(req: Request) {
     const [exam] = await db.select().from(exams).where(eq(exams.id, examId)).limit(1);
     if (!cls || !exam) return Response.json({ error: "Class or examination not found." }, { status: 404 });
 
-    const isCoordinator = isAdmin || ledIds.has(classId);
+    // Only Admin and the Academic Master (unchanged behaviour) see every subject of a class.
+    // A Class Teacher is restricted to his own assigned subjects, exactly like a Subject Teacher.
+    const seesWholeClass = isAdmin || user!.staffRole === "academic_master";
     const classPairs = await db
       .select({ subjectId: teacherSubjectClasses.subjectId })
       .from(teacherSubjectClasses)
@@ -94,16 +100,25 @@ export async function GET(req: Request) {
       .where(and(eq(students.classId, classId), eq(students.admissionStatus, "approved")))
       .orderBy(asc(students.name));
 
-    const gradeRows = roster.length
-      ? await db
-          .select({ studentId: grades.studentId, subjectId: grades.subjectId, score: grades.score })
-          .from(grades)
-          .where(and(eq(grades.examId, examId), inArray(grades.studentId, roster.map((s) => s.id))))
-      : [];
+    // Never read other teachers' scores: restrict the query itself, not just the display.
+    const mySubjectIds = myPairs.filter((p) => p.classId === classId).map((p) => p.subjectId);
+    const gradeRows =
+      roster.length && (seesWholeClass || mySubjectIds.length)
+        ? await db
+            .select({ studentId: grades.studentId, subjectId: grades.subjectId, score: grades.score })
+            .from(grades)
+            .where(
+              and(
+                eq(grades.examId, examId),
+                inArray(grades.studentId, roster.map((s) => s.id)),
+                ...(seesWholeClass ? [] : [inArray(grades.subjectId, mySubjectIds)]),
+              ),
+            )
+        : [];
 
-    // Which subjects this person may see.
+    // Which subjects this person may see (decided here, on the server).
     const wanted = new Set<number>();
-    if (isCoordinator) {
+    if (seesWholeClass) {
       for (const p of classPairs) wanted.add(p.subjectId);
       for (const g of gradeRows) wanted.add(g.subjectId);
     } else {
@@ -118,8 +133,11 @@ export async function GET(req: Request) {
       : [];
 
     const scale = await loadGradingScale(exam.academicYear);
+    // NULL score rows are "no score": they are NOT put in the map, so they stay missing (never 0).
     const scoreOf = new Map<string, number>();
-    for (const g of gradeRows) if (wanted.has(g.subjectId)) scoreOf.set(`${g.studentId}|${g.subjectId}`, g.score);
+    for (const g of gradeRows) {
+      if (wanted.has(g.subjectId) && g.score !== null) scoreOf.set(`${g.studentId}|${g.subjectId}`, g.score);
+    }
 
     // ---- per student ----
     const students_ = roster.map((s) => {
@@ -158,27 +176,37 @@ export async function GET(req: Request) {
     const rows = [...ranked, ...students_.filter((s) => s.average === null)];
 
     // ---- class summary ----
+    // Every registered student is counted (total), whether or not a score was submitted.
     const passes = ranked.filter((s) => s.grade !== "F").length;
     const gpa = ranked.length ? ranked.reduce((a, s) => a + gradeToPoint(s.grade as Grade), 0) / ranked.length : null;
     const classGrade: Grade | null =
       gpa === null ? null : gpa <= 1.5 ? "A" : gpa <= 2.5 ? "B" : gpa <= 3.5 ? "C" : gpa <= 4.5 ? "D" : "F";
+    // zeroScores = number of real 0 scores (sat the exam, scored zero); NOT the same as missing.
+    const zeroScores = students_.reduce(
+      (a, s) => a + subjectRows.filter((sub) => s.scores[sub.id] === 0).length,
+      0,
+    );
 
     // ---- per subject analysis ----
     const analysis = subjectRows.map((sub) => {
       const dist: Record<Grade, number> = { A: 0, B: 0, C: 0, D: 0, F: 0 };
-      let submitted = 0;
+      let submitted = 0; // has a score, INCLUDING zero
+      let zero = 0; // scored exactly 0
       let total = 0;
       for (const s of students_) {
         const g = s.grades[sub.id];
         if (g) {
           dist[g]++;
           submitted++;
+          if (s.scores[sub.id] === 0) zero++;
           total += s.scores[sub.id] ?? 0;
         }
       }
       const passRate = submitted ? Math.round(((submitted - dist.F) / submitted) * 1000) / 10 : null;
       return {
-        subjectId: sub.id, dist, submitted, classSize: roster.length, passRate,
+        subjectId: sub.id, dist, submitted, zero,
+        missing: roster.length - submitted, // NULL / not submitted
+        classSize: roster.length, passRate,
         average: submitted ? Math.round((total / submitted) * 10) / 10 : null,
       };
     });
@@ -194,10 +222,19 @@ export async function GET(req: Request) {
       className: label(cls.name, cls.section),
       exam: { id: exam.id, name: exam.name, examType: exam.examType, academicYear: exam.academicYear },
       coordinator,
-      scope: isCoordinator ? "class" : "mine",
+      scope: seesWholeClass ? "class" : "mine",
       subjects: subjectRows,
       students: rows,
-      summary: { total: roster.length, scored: ranked.length, passes, fails: ranked.length - passes, gpa, classGrade },
+      summary: {
+        total: roster.length,
+        scored: ranked.length,
+        unscored: roster.length - ranked.length,
+        zeroScores,
+        passes,
+        fails: ranked.length - passes,
+        gpa,
+        classGrade,
+      },
       analysis,
       grades: GRADES,
     });

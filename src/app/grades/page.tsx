@@ -23,7 +23,7 @@ type GradeRow = {
   examType: string;
   term: string;
   examId: number | null;
-  score: number;
+  score: number | null; // null = no score (did not sit); 0 = real zero
   createdAt: string;
   studentName: string;
   admissionNo: string;
@@ -169,7 +169,7 @@ export default function GradesPage() {
                     </div>
                   </div>
                   <div className="text-xs font-semibold text-slate-500">
-                    {displayRows.filter(r => r.grade).length} / {displayRows.length} students scored
+                    {displayRows.filter(r => r.grade && r.grade.score !== null).length} / {displayRows.length} students scored
                   </div>
                 </div>
                 <table className="w-full text-sm">
@@ -202,9 +202,13 @@ export default function GradesPage() {
                         <td className="px-4 py-3 text-slate-600">{g?.term ?? "—"}</td>
                         <td className="px-4 py-3">
                           {g ? (
-                            <span className={cls("rounded-lg px-3 py-1 text-sm font-bold shadow-sm", scoreTone(g.score))}>
-                              {g.score}
-                            </span>
+                            g.score === null ? (
+                              <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500 shadow-sm">— No score</span>
+                            ) : (
+                              <span className={cls("rounded-lg px-3 py-1 text-sm font-bold shadow-sm", scoreTone(g.score))}>
+                                {g.score}
+                              </span>
+                            )
                           ) : (
                             <div className="flex items-center gap-2">
                               <span className="rounded-lg bg-gradient-to-r from-amber-100 to-orange-100 px-3 py-1 text-xs font-bold text-amber-700 border border-amber-200 shadow-sm">
@@ -257,9 +261,13 @@ export default function GradesPage() {
                       <td className="px-4 py-3 text-slate-600">{examLabel(g.examType)}</td>
                       <td className="px-4 py-3 text-slate-600">{g.term}</td>
                       <td className="px-4 py-3">
-                        <span className={cls("rounded-lg px-3 py-1 text-sm font-bold shadow-sm", scoreTone(g.score))}>
-                          {g.score}
-                        </span>
+                        {g.score === null ? (
+                          <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500 shadow-sm">— No score</span>
+                        ) : (
+                          <span className={cls("rounded-lg px-3 py-1 text-sm font-bold shadow-sm", scoreTone(g.score))}>
+                            {g.score}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-500">{shortDate(g.createdAt)}</td>
                       <td className="px-4 py-3 text-right">

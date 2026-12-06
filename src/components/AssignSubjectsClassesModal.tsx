@@ -22,8 +22,6 @@ type AssignmentsData = {
 const SPECIAL_CLASS_SUBJECTS: Record<string, string[]> = {
   "civics": ["Form 3", "Form 4"],
   "computer application": ["Form 1"],
-  "computer science": ["Form 1", "Form 2"],
-  "business studies": ["Form 1", "Form 2"],
 };
 
 export default function AssignSubjectsClassesModal({

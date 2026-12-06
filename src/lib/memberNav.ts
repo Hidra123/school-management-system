@@ -17,7 +17,7 @@ const classes = (group: string): MemberNavItem => ({ href: "/classes", label: "C
 const subjects = (group: string): MemberNavItem => ({ href: "/subjects", label: "Subjects", icon: "📚", perm: "subjects.view", group });
 const submitScores = (group: string): MemberNavItem => ({ href: "/grades", label: "Submit Scores", icon: "📝", perm: "grades.view", group });
 const scoreTracking = (group: string): MemberNavItem => ({ href: "/grades/tracking", label: "Score Tracking", icon: "📊", perm: "grades.track", group });
-const timetable: MemberNavItem = { href: "/timetable", label: "Timetable", icon: "📅", perm: "timetable.view", group: "DAILY ROUTINE" };
+const timetable: MemberNavItem = { href: "/timetable", label: "Timetable", icon: "📅", perm: null, group: "DAILY ROUTINE" };
 
 const dutiesAndAccount: MemberNavItem[] = [
   { href: "/lesson-plans", label: "Lesson Plans", icon: "📖", perm: "lessonplan.view", group: "TEACHING & DUTIES" },

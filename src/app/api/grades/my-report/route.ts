@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   academicYears,
@@ -113,6 +113,7 @@ export async function GET(req: Request) {
           inArray(grades.subjectId, subjectIds),
           inArray(students.classId, classIds),
           eq(students.admissionStatus, "approved"),
+          isNotNull(grades.score),
         ),
       );
     const key = (examId: number, classId: number, subjectId: number) => `${examId}|${classId}|${subjectId}`;
@@ -121,7 +122,7 @@ export async function GET(req: Request) {
       if (r.examId === null || r.classId === null) continue;
       const k = key(r.examId, r.classId, r.subjectId);
       if (!scoreMap.has(k)) scoreMap.set(k, new Map());
-      scoreMap.get(k)!.set(r.studentId, r.score);
+      if (r.score !== null) scoreMap.get(k)!.set(r.studentId, r.score);
     }
 
     const scale = await loadGradingScale(year);

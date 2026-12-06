@@ -16,7 +16,7 @@ import {
 } from "@/components/ui";
 import { useAuth } from "@/components/AuthProvider";
 import { staffRoleLabel } from "@/lib/permissions";
-import { cls, delJSON, putJSON, useFetch } from "@/lib/utils";
+import { cls, delJSON, postJSON, putJSON, useFetch } from "@/lib/utils";
 
 type ClassItem = { id: number; name: string; section: string; capacity: number };
 type SubjectItem = { id: number; name: string; code: string; teacherId: number | null };
@@ -262,6 +262,41 @@ export default function TimetablePage() {
   } | null>(null);
   const [savingSlot, setSavingSlot] = useState(false);
   const [slotMsg, setSlotMsg] = useState<string | null>(null);
+
+  // Auto-generate (Academic Master only)
+  const canGenerate = user?.staffRole === "academic_master";
+  const [generating, setGenerating] = useState(false);
+  const [genMsg, setGenMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function handleGenerate() {
+    if (
+      !window.confirm(
+        "Hii itafuta ratiba yote ya sasa na kuitengeneza upya kutoka kwenye mgawanyo wa walimu (Assign Subjects). Baada ya hapo unaweza kuhariri kipindi chochote kwa mkono. Endelea?",
+      )
+    )
+      return;
+    setGenerating(true);
+    setGenMsg(null);
+    try {
+      const r = await postJSON<{
+        academicYear: string;
+        subjectPeriods: number;
+        psPeriods: number;
+        warnings: string[];
+      }>("/api/timetable/generate", {});
+      setGenMsg({
+        ok: true,
+        text:
+          `✅ Ratiba ya ${r.academicYear} imetengenezwa: vipindi vya masomo ${r.subjectPeriods}, PS ${r.psPeriods}.` +
+          (r.warnings.length ? `\n⚠️ ${r.warnings.join("\n⚠️ ")}` : ""),
+      });
+      timetableFetch.refresh();
+    } catch (e) {
+      setGenMsg({ ok: false, text: e instanceof Error ? e.message : "Imeshindwa kutengeneza ratiba." });
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [settingsForm, setSettingsForm] = useState<TimetableSettings | null>(null);
@@ -1143,10 +1178,34 @@ export default function TimetablePage() {
                     ))}
                   </div>
 
-                  <p className="text-xs text-slate-400">
-                    💡 Click on any period slot to edit its subject, teacher, or special label.
-                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-xs text-slate-400">
+                      💡 Click on any period slot to edit its subject, teacher, or special label.
+                    </p>
+                    {canGenerate && (
+                      <button
+                        onClick={handleGenerate}
+                        disabled={generating}
+                        className={cls(btnPrimary, "text-xs font-bold")}
+                      >
+                        {generating ? "⏳ Inatengeneza..." : "⚡ Generate Timetable"}
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {genMsg && (
+                  <div
+                    className={cls(
+                      "whitespace-pre-wrap rounded-2xl border p-4 text-xs font-semibold",
+                      genMsg.ok
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-rose-200 bg-rose-50 text-rose-800",
+                    )}
+                  >
+                    {genMsg.text}
+                  </div>
+                )}
 
                 {/* Full Grid Table */}
                 <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">

@@ -8,7 +8,7 @@ import { cls, postJSON, useFetch } from "@/lib/utils";
 type ClassRow = { id: number; name: string; section: string };
 type SubjectRow = { id: number; name: string; code: string; isOptional?: boolean };
 type StudentRow = { id: number; admissionNo: string; name: string; gender: "male" | "female" };
-type GradeRow = { id: number; studentId: number; subjectId: number; examId: number | null; score: number };
+type GradeRow = { id: number; studentId: number; subjectId: number; examId: number | null; score: number | null };
 type ActiveExam = {
   id: number;
   name: string;
@@ -115,7 +115,8 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
   const gradesFetch = useFetch<GradeRow[]>(gradesUrl);
   const students = useMemo(() => studentsFetch.data ?? [], [studentsFetch.data]);
   const saved = useMemo(() => {
-    const m: Record<number, number> = {};
+    // A row with score === null means "saved as no score" (did not sit). It is NOT zero.
+    const m: Record<number, number | null> = {};
     for (const g of gradesFetch.data ?? []) m[g.studentId] = g.score;
     return m;
   }, [gradesFetch.data]);
@@ -133,7 +134,7 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
   // Load the sheet: saved scores fill the boxes; focus the first empty one.
   useEffect(() => {
     const m: Record<number, string> = {};
-    for (const s of students) m[s.id] = saved[s.id] !== undefined ? String(saved[s.id]) : "";
+    for (const s of students) m[s.id] = saved[s.id] !== undefined && saved[s.id] !== null ? String(saved[s.id]) : "";
     setValues(m);
     if (students.length > 0) {
       const t = setTimeout(() => {
@@ -145,18 +146,27 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
   }, [students, saved]);
 
   // Per-row state.
+  //  - blank  = NULL (no score / did not sit)     - "0" = a real zero score
   const rows = students.map((s) => {
     const raw = values[s.id] ?? "";
     const p = parseScore(raw);
-    const savedVal = saved[s.id];
-    const changed = p.ok && p.value !== null && p.value !== savedVal;
-    const isSaved = savedVal !== undefined && p.ok && p.value === savedVal;
-    return { s, raw, invalid: !p.ok, changed, isSaved, value: p.value };
+    const savedVal = saved[s.id]; // undefined = no record yet, null = saved as no score, number = saved score
+    const hasRecord = savedVal !== undefined;
+    // New value for a saved row (including clearing it back to NULL), or a typed value for a new row.
+    const changed = p.ok && (hasRecord ? p.value !== savedVal : p.value !== null);
+    const isSaved = hasRecord && p.ok && p.value === savedVal;
+    // Blank + never saved: goes in as NULL when the sheet is submitted.
+    const pendingNull = !hasRecord && p.ok && p.value === null;
+    return { s, raw, invalid: !p.ok, changed, isSaved, pendingNull, hasRecord, savedVal, value: p.value };
   });
   const invalidCount = rows.filter((r) => r.invalid).length;
   const changedRows = rows.filter((r) => r.changed);
+  const nullRows = rows.filter((r) => r.pendingNull);
+  const clearedRows = changedRows.filter((r) => r.hasRecord && r.value === null);
   const filled = rows.filter((r) => r.raw.trim() !== "").length;
-  const anySaved = Object.keys(saved).length > 0;
+  const savedCount = Object.keys(saved).length;
+  const anySaved = savedCount > 0;
+  const savedScored = Object.values(saved).filter((v) => v !== null).length;
   const pct = students.length ? Math.round((filled / students.length) * 100) : 0;
   const canSend = !saving && invalidCount === 0 && changedRows.length > 0;
 
@@ -181,10 +191,10 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
     }
     if ((studentsFetch.loading || gradesFetch.loading) && !refreshing) return { tone: "info", text: "Loading students…" };
     if (!students.length) return { tone: "warn", text: "No students found for this class and subject." };
-    const n = Object.keys(saved).length;
+    const absent = savedCount - savedScored;
     return {
       tone: "ok",
-      text: `${students.length} students loaded.${n ? ` ${n} already scored (green).` : " No scores saved yet for this exam."}`,
+      text: `${students.length} students loaded.${savedScored ? ` ${savedScored} already scored (green).` : " No scores saved yet for this exam."}${absent ? ` ${absent} saved with no score.` : ""} To correct a score, change it and press Update. Leave a box blank for a student who did not sit the exam; 0 is a real score.`,
     };
   })();
 
@@ -200,17 +210,26 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
 
   async function submit() {
     if (!canSend || !ready) return;
+    // Blank boxes of students with no saved record are saved as NULL ("did not sit") — confirm first.
+    if (nullRows.length > 0 || clearedRows.length > 0) {
+      const parts: string[] = [];
+      if (nullRows.length > 0) parts.push(`${nullRows.length} student${nullRows.length === 1 ? " has" : "s have"} a blank score and will be saved as NO SCORE (did not sit the exam)`);
+      if (clearedRows.length > 0) parts.push(`${clearedRows.length} saved score${clearedRows.length === 1 ? " was" : "s were"} cleared and will become NO SCORE`);
+      if (!window.confirm(`${parts.join("; ")}.\n\nA zero must be typed as 0. Continue?`)) return;
+    }
     setSaving(true);
     setMsg(null);
     try {
+      const toSend = [...changedRows, ...nullRows];
       await postJSON("/api/grades", {
         subjectId: Number(subjectId),
         examType,
         term,
         examId: Number(examId) || null,
-        entries: changedRows.map((r) => ({ studentId: r.s.id, score: r.value })),
+        // value is a number (0 included) or null — null is never turned into 0.
+        entries: toSend.map((r) => ({ studentId: r.s.id, score: r.value })),
       });
-      setMsg({ tone: "ok", text: `✅ ${changedRows.length} score${changedRows.length === 1 ? "" : "s"} ${anySaved ? "updated" : "submitted"} for ${selectedSubject?.name} — ${selectedExam?.name}.` });
+      setMsg({ tone: "ok", text: `✅ ${toSend.length} score${toSend.length === 1 ? "" : "s"} ${anySaved ? "updated" : "submitted"} for ${selectedSubject?.name} — ${selectedExam?.name}.` });
       setRefreshing(true);
       gradesFetch.refresh();
     } catch (err) {
@@ -330,7 +349,7 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
           <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 px-5 py-3">
             <p className="text-sm font-bold text-white">
               📋 Enter Scores
-              {ready && students.length > 0 && <span className="ml-2 text-[11px] font-medium opacity-70">({students.length} students{anySaved ? `, ${Object.keys(saved).length} scored` : ""})</span>}
+              {ready && students.length > 0 && <span className="ml-2 text-[11px] font-medium opacity-70">({students.length} students{anySaved ? `, ${savedScored} scored` : ""})</span>}
             </p>
             {ready && (
               <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold text-white">
@@ -379,6 +398,7 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
                 </div>
                 <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
                   <Badge tone="emerald">{rows.filter((r) => r.isSaved).length} saved</Badge>
+                  {nullRows.length > 0 && <Badge tone="amber">{nullRows.length} blank (no score)</Badge>}
                   {changedRows.length > 0 && <Badge tone="amber">{changedRows.length} to save</Badge>}
                   {invalidCount > 0 && <Badge tone="rose">{invalidCount} invalid</Badge>}
                 </div>
@@ -395,7 +415,7 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
                   </thead>
                   <tbody>
                     {rows.map((r, i) => (
-                      <tr key={r.s.id} className={cls("transition-colors hover:bg-indigo-50/50", r.isSaved ? "bg-emerald-50/50" : i % 2 ? "bg-slate-50/60" : "bg-white")}>
+                      <tr key={r.s.id} className={cls("transition-colors hover:bg-indigo-50/50", r.isSaved && r.savedVal !== null ? "bg-emerald-50/50" : i % 2 ? "bg-slate-50/60" : "bg-white")}>
                         <td className="border-b border-slate-100 px-3 py-2 text-xs font-bold tabular-nums text-slate-500">{i + 1}</td>
                         <td className="border-b border-slate-100 px-3 py-2 font-semibold text-slate-900">{r.s.name}</td>
                         <td className="border-b border-slate-100 px-3 py-2">
@@ -424,12 +444,26 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
                                   ? "border-rose-400 bg-rose-50 text-rose-700"
                                   : r.changed
                                     ? "border-amber-400 bg-amber-50"
-                                    : r.isSaved
+                                    : r.isSaved && r.savedVal !== null
                                       ? "border-emerald-400 bg-emerald-50 text-emerald-700"
                                       : "border-slate-300 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100",
                               )}
                             />
-                            {r.isSaved && <span className="text-emerald-600" title="Saved">✔</span>}
+                            {r.isSaved && r.savedVal !== null && <span className="text-emerald-600" title="Saved">✔</span>}
+                            {r.isSaved && r.savedVal === null && <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600" title="Saved as no score (did not sit)">No score</span>}
+                            {r.changed && r.hasRecord && (
+                              <>
+                                <span className="text-[10px] font-semibold text-amber-700">was {r.savedVal === null ? "—" : r.savedVal}</span>
+                                <button
+                                  type="button"
+                                  title="Undo this edit"
+                                  onClick={() => setValues((v) => ({ ...v, [r.s.id]: r.savedVal === null || r.savedVal === undefined ? "" : String(r.savedVal) }))}
+                                  className="rounded px-1 text-xs font-bold text-slate-500 hover:bg-slate-100"
+                                >
+                                  ↺
+                                </button>
+                              </>
+                            )}
                             {r.invalid && <span className="text-[11px] font-bold text-rose-600">0–100</span>}
                           </div>
                         </td>
@@ -449,7 +483,7 @@ export default function SubmitScoresPanel({ refreshKey = 0 }: { refreshKey?: num
                       ? "Saving…"
                       : changedRows.length === 0
                         ? "✓ Nothing to save"
-                        : `${anySaved ? "🔄 Update" : "📤 Submit"} Scores (${changedRows.length})`}
+                        : `${anySaved ? "🔄 Update" : "📤 Submit"} Scores (${changedRows.length + nullRows.length})`}
                   </button>
                 </div>
               </div>

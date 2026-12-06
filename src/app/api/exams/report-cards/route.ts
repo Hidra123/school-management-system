@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, exams, grades, studentBehaviors, students, subjects, teachers } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
@@ -50,7 +50,7 @@ export async function GET(req: Request) {
           .select({ studentId: grades.studentId, subjectId: grades.subjectId, score: grades.score, subjectName: subjects.name })
           .from(grades)
           .innerJoin(subjects, eq(grades.subjectId, subjects.id))
-          .where(and(eq(grades.examId, examId), inArray(grades.studentId, ids)))
+          .where(and(eq(grades.examId, examId), inArray(grades.studentId, ids), isNotNull(grades.score)))
           .orderBy(asc(subjects.name))
       : [];
 
@@ -65,7 +65,7 @@ export async function GET(req: Request) {
     const built = roster
       .map((s) => {
         const subjectRows = scoreRows
-          .filter((r) => r.studentId === s.id)
+          .flatMap((r) => (r.studentId === s.id && r.score !== null ? [{ ...r, score: r.score }] : []))
           .map((r) => {
             const grade = scoreToGrade(r.score, scale);
             return { subjectId: r.subjectId, subjectName: r.subjectName, score: r.score, grade, remark: gradeRemark(grade), points: scoreToPoint(r.score, scale) };

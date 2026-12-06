@@ -23,8 +23,8 @@ type Sheet = {
   scope: "class" | "mine";
   subjects: Subject[];
   students: StudentRow[];
-  summary: { total: number; scored: number; passes: number; fails: number; gpa: number | null; classGrade: Grade | null };
-  analysis: { subjectId: number; dist: Record<Grade, number>; submitted: number; classSize: number; passRate: number | null; average: number | null }[];
+  summary: { total: number; scored: number; unscored: number; zeroScores: number; passes: number; fails: number; gpa: number | null; classGrade: Grade | null };
+  analysis: { subjectId: number; dist: Record<Grade, number>; submitted: number; zero: number; missing: number; classSize: number; passRate: number | null; average: number | null }[];
 };
 
 const GRADE_TEXT: Record<Grade, string> = {
@@ -168,6 +168,9 @@ export default function SubmissionReportPage() {
               ["Total Students", String(sheet.summary.total)],
               ["Total Passes", String(sheet.summary.passes)],
               ["Total Fails", String(sheet.summary.fails)],
+              ["With Scores", String(sheet.summary.scored)],
+              ["Without Scores", String(sheet.summary.unscored)],
+              ["Zero Scores (0)", String(sheet.summary.zeroScores)],
             ].map(([k, v]) => (
               <div key={k} className="flex items-center justify-center gap-1 rounded-md bg-white px-2 py-1">
                 <b>{k}:</b> <span>{v}</span>
@@ -193,8 +196,8 @@ export default function SubmissionReportPage() {
           <div className="rounded-b-2xl border border-t-0 border-slate-200 bg-white">
             {sheet.subjects.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-slate-500">No subjects are linked to you in this class.</p>
-            ) : scored.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm text-slate-500">No scores have been submitted yet for this class and exam.</p>
+            ) : sheet.students.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm text-slate-500">This class has no registered students.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] border-collapse text-xs">
@@ -219,7 +222,7 @@ export default function SubmissionReportPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {scored.map((r, i) => (
+                    {sheet.students.map((r, i) => (
                       <tr key={r.id} className={i % 2 ? "bg-slate-50" : "bg-white"}>
                         <td className="border border-slate-200 px-1 py-1.5 text-center font-bold">{i + 1}</td>
                         <td className="border border-slate-200 px-2 py-1.5 text-left font-semibold">{r.name}</td>
@@ -227,22 +230,27 @@ export default function SubmissionReportPage() {
                         {sheet.subjects.map((s) => (
                           <Cells key={s.id} score={r.scores[s.id]} grade={r.grades[s.id]} />
                         ))}
-                        <td className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold">{r.sum}</td>
-                        <td className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold">{r.average?.toFixed(2)}</td>
-                        <td className={cls("border border-slate-200 px-1.5 py-1.5 text-center font-extrabold", r.grade && GRADE_TEXT[r.grade])}>{r.grade}</td>
+                        <td className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold">{r.count ? r.sum : "—"}</td>
+                        <td className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold">{r.average === null ? "—" : r.average.toFixed(2)}</td>
+                        <td className={cls("border border-slate-200 px-1.5 py-1.5 text-center font-extrabold", r.grade && GRADE_TEXT[r.grade])}>{r.grade ?? "—"}</td>
                         <td className="border border-slate-200 px-1.5 py-1.5 text-center text-[10px] font-semibold">{r.remarks}</td>
-                        <td className="border border-slate-200 px-1.5 py-1.5 text-center font-bold">{r.position}</td>
+                        <td className="border border-slate-200 px-1.5 py-1.5 text-center font-bold">{r.position || "—"}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
-            {notScored > 0 && scored.length > 0 && (
-              <p className="px-4 py-2 text-[11px] font-semibold text-amber-700">{notScored} student{notScored === 1 ? " has" : "s have"} no score yet and {notScored === 1 ? "is" : "are"} not listed.</p>
+            {sheet.students.length > 0 && (
+              <p className="px-4 py-2 text-[11px] font-semibold text-slate-600">
+                {scored.length === 0 && "No scores have been submitted yet for this class and exam. "}
+                All {sheet.students.length} registered students are listed: {scored.length} with scores
+                {sheet.summary.zeroScores > 0 ? ` (including ${sheet.summary.zeroScores} zero score${sheet.summary.zeroScores === 1 ? "" : "s"})` : ""}
+                {" "}and <span className="text-amber-700">{notScored} without a score (shown as —)</span>.
+              </p>
             )}
 
-            {sheet.analysis.length > 0 && scored.length > 0 && (
+            {sheet.analysis.length > 0 && sheet.students.length > 0 && (
               <>
                 <div className="mx-4 mb-2 mt-4 rounded-xl bg-gradient-to-br from-slate-700 to-sky-600 px-4 py-3 text-white shadow">
                   <p className="text-sm font-bold">📊 Subject Performance Analysis</p>
@@ -262,6 +270,9 @@ export default function SubmissionReportPage() {
                           </div>
                         ))}
                         <div className="mt-2 text-[11px] font-semibold text-slate-500">Submitted {a.submitted}/{a.classSize} ({pct}%)</div>
+                        <div className="text-[11px] font-semibold text-slate-500">
+                          Zero (0): {a.zero} · No score: <span className={a.missing > 0 ? "text-amber-700" : ""}>{a.missing}</span>
+                        </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
                           <div className="h-full rounded-full bg-indigo-500" style={{ width: `${pct}%` }} />
                         </div>
@@ -308,7 +319,12 @@ function FragmentHead() {
 function Cells({ score, grade }: { score: number | null | undefined; grade: Grade | null | undefined }) {
   return (
     <>
-      <td className="border border-slate-200 px-1 py-1.5 text-center">{score ?? "—"}</td>
+      <td
+        className={cls("border border-slate-200 px-1 py-1.5 text-center", score === null || score === undefined ? "text-slate-400" : score === 0 && "font-semibold text-rose-600")}
+        title={score === null || score === undefined ? "No score submitted" : score === 0 ? "Scored zero" : undefined}
+      >
+        {score === null || score === undefined ? "—" : score}
+      </td>
       <td className={cls("border border-slate-200 px-1 py-1.5 text-center font-bold", grade && GRADE_TEXT[grade])}>{grade ?? ""}</td>
     </>
   );

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, exams, grades, students, subjects } from "@/db/schema";
 import { dbErrorResponse } from "@/lib/apiError";
@@ -56,7 +56,7 @@ export async function GET(req: Request) {
             })
             .from(grades)
             .innerJoin(subjects, eq(grades.subjectId, subjects.id))
-            .where(and(eq(grades.examId, examId), inArray(grades.studentId, studentIds)));
+            .where(and(eq(grades.examId, examId), inArray(grades.studentId, studentIds), isNotNull(grades.score)));
 
     // ----- Distinct subjects present in this exam's results -----
     const subjectMap = new Map<number, { id: number; name: string; code: string }>();
@@ -67,7 +67,7 @@ export async function GET(req: Request) {
 
     // ----- Per (student, subject) grade lookup -----
     const scoreByStudentSubject = new Map<string, number>();
-    for (const g of gradeRows) scoreByStudentSubject.set(`${g.studentId}|${g.subjectId}`, g.score);
+    for (const g of gradeRows) if (g.score !== null) scoreByStudentSubject.set(`${g.studentId}|${g.subjectId}`, g.score);
 
     // ----- Per-student totals, points, division -----
     type StudentComputed = {

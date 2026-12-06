@@ -159,6 +159,8 @@ export async function GET(req: Request) {
 
     // Resolve effective teacher: if subjectId & classId are assigned in teacher_subject_classes,
     // that assigned teacher ALWAYS takes precedence over old static slot values.
+    const teacherNameById = new Map(allTeachers.map((t) => [t.id, t.name]));
+    const subjectTeacherById = new Map(allSubjects.map((sb) => [sb.id, sb.teacherId]));
     const resolvedSlots = rawSlots.map((s) => {
       if (s.subjectId && s.classId) {
         const assigned = tscMap.get(`${s.subjectId}-${s.classId}`);
@@ -168,6 +170,13 @@ export async function GET(req: Request) {
             teacherId: assigned.teacherId,
             teacherName: assigned.teacherName,
           };
+        }
+        // Fallback 1: teacher stored on the slot itself (already joined above).
+        if (s.teacherId) return s;
+        // Fallback 2: legacy subjects.teacherId so the slot never loses its teacher.
+        const legacyId = subjectTeacherById.get(s.subjectId);
+        if (legacyId) {
+          return { ...s, teacherId: legacyId, teacherName: teacherNameById.get(legacyId) ?? null };
         }
       }
       return s;

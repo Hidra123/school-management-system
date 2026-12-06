@@ -30,6 +30,7 @@ export async function GET(req: Request) {
   const subjectIdRaw = url.searchParams.get("subjectId");
   const examType = url.searchParams.get("examType");
   const studentIdRaw = url.searchParams.get("studentId");
+  const examIdRaw = url.searchParams.get("examId");
 
   const classId = classIdRaw && Number.isFinite(Number(classIdRaw)) ? Number(classIdRaw) : null;
   const subjectId = subjectIdRaw && Number.isFinite(Number(subjectIdRaw)) ? Number(subjectIdRaw) : null;
@@ -57,6 +58,10 @@ export async function GET(req: Request) {
   }
   if (studentIdRaw && Number.isFinite(Number(studentIdRaw))) {
     conditions.push(eq(grades.studentId, Number(studentIdRaw)));
+  }
+  // A specific examination: scores of another exam of the same type must not show up.
+  if (examIdRaw && Number.isFinite(Number(examIdRaw))) {
+    conditions.push(eq(grades.examId, Number(examIdRaw)));
   }
 
   const rows = await db
@@ -147,13 +152,22 @@ export async function POST(req: Request) {
     }
 
     await db.transaction(async (tx) => {
+      // Replace only THIS examination's scores. Two exams of the same type in the
+      // same term (e.g. two SE exams) must never overwrite each other.
+      // Old entries with no exam keep the previous (type + term) rule.
+      const sameSlot =
+        examId !== null
+          ? eq(grades.examId, examId)
+          : and(
+              eq(grades.examType, examType as (typeof grades.examType)["enumValues"][number]),
+              eq(grades.term, term),
+            );
       await tx
         .delete(grades)
         .where(
           and(
             eq(grades.subjectId, subjectId),
-            eq(grades.examType, examType as (typeof grades.examType)["enumValues"][number]),
-            eq(grades.term, term),
+            sameSlot,
             inArray(
               grades.studentId,
               entries.map((e) => e.studentId),
